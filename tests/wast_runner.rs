@@ -8,9 +8,9 @@ use wast::lexer::Lexer;
 use wast::parser::{self, ParseBuffer};
 use wast::{QuoteWatTest, Wast, WastArg, WastDirective, WastExecute, WastRet};
 
-use wasmrs::runtime::Runtime;
 use wasmrs::runtime::instance::ModuleHandle;
 use wasmrs::runtime::value::{Ref, Value};
+use wasmrs::runtime::{Runtime, RuntimeErrorKind, TrapErrorKind};
 use wasmrs::{Error, RefType, parse_module, validate_module};
 
 mod spectest;
@@ -254,10 +254,9 @@ fn collect_file_test_actions(
 ) -> HashMap<String, Vec<(String, CollectedTest)>> {
     let mut file_tests: HashMap<String, Vec<(String, CollectedTest)>> = HashMap::new();
 
-    let spec_dir = Path::new("tests/wasm-spec/test/core");
-    let wast_files: Vec<_> = std::fs::read_dir(spec_dir)
-        .into_iter()
-        .flatten()
+    let spec_dir = Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/wasm-spec/test/core");
+    let wast_files: Vec<_> = std::fs::read_dir(&spec_dir)
+        .unwrap_or_else(|e| panic!("failed to read spec dir {spec_dir:?}: {e}"))
         .filter_map(|e| e.ok())
         .map(|e| e.path())
         .filter(|p| p.is_file() && p.extension().is_some_and(|ext| ext == "wast"))
@@ -269,6 +268,10 @@ fn collect_file_test_actions(
             true
         })
         .collect();
+    assert!(
+        !wast_files.is_empty(),
+        "no .wast files found in {spec_dir:?} (is the wasm-spec submodule checked out?)"
+    );
 
     for path in wast_files {
         let contents = std::fs::read_to_string(&path).expect("failed to read wast file");
@@ -633,10 +636,23 @@ fn resolve_module(
     named_modules: &HashMap<String, ModuleHandle>,
     current_module: Option<ModuleHandle>,
 ) -> Option<ModuleHandle> {
-    module_name
-        .as_ref()
-        .and_then(|n| named_modules.get(n).copied())
-        .or(current_module)
+    match module_name {
+        Some(n) => named_modules.get(n).copied(),
+        None => current_module,
+    }
+}
+
+/// True only for a genuine wasm trap (not an internal engine error).
+fn is_trap(e: &Error) -> bool {
+    matches!(e, Error::Trap(re) if matches!(re.kind, RuntimeErrorKind::Trap(_)))
+}
+
+/// True only for a call stack exhaustion trap.
+fn is_exhaustion(e: &Error) -> bool {
+    matches!(
+        e,
+        Error::Trap(re) if matches!(re.kind, RuntimeErrorKind::Trap(TrapErrorKind::CallStackExhausted))
+    )
 }
 
 fn panic_message(payload: Box<dyn std::any::Any + Send>) -> String {
@@ -701,8 +717,18 @@ fn run_file_actions(file_name: &str, actions: Vec<(String, CollectedTest)>) -> R
                         module_name,
                     } => {
                         let target = resolve_module(&module_name, &named_modules, current_module);
-                        if let Some(mh) = target {
-                            let _ = runtime.register_module(reg_name, mh);
+                        let Some(mh) = target else {
+                            failures.push(format!(
+                                "{}: no module to register as '{}'",
+                                short_name, reg_name
+                            ));
+                            continue;
+                        };
+                        if let Err(e) = runtime.register_module(reg_name.clone(), mh) {
+                            failures.push(format!(
+                                "{}: register '{}' failed: {}",
+                                short_name, reg_name, e
+                            ));
                         }
                     }
 
@@ -784,7 +810,13 @@ fn run_file_actions(file_name: &str, actions: Vec<(String, CollectedTest)>) -> R
                                     short_name, a.func_name, a.message
                                 ));
                             }
-                            Ok(Err(_)) => {} // Expected trap - success
+                            Ok(Err(e)) if is_trap(&e) => {} // Expected trap
+                            Ok(Err(e)) => {
+                                failures.push(format!(
+                                    "{}: '{}' expected trap '{}', got: {}",
+                                    short_name, a.func_name, a.message, e
+                                ));
+                            }
                             Err(p) => {
                                 failures.push(format!(
                                     "{}: '{}' expected trap '{}', got panic: {}",
@@ -821,7 +853,13 @@ fn run_file_actions(file_name: &str, actions: Vec<(String, CollectedTest)>) -> R
                                     short_name, a.func_name, a.message
                                 ));
                             }
-                            Ok(Err(_)) => {} // Expected exhaustion - success
+                            Ok(Err(e)) if is_exhaustion(&e) => {} // Expected exhaustion
+                            Ok(Err(e)) => {
+                                failures.push(format!(
+                                    "{}: '{}' expected exhaustion '{}', got: {}",
+                                    short_name, a.func_name, a.message, e
+                                ));
+                            }
                             Err(p) => {
                                 failures.push(format!(
                                     "{}: '{}' expected exhaustion '{}', got panic: {}",
@@ -881,7 +919,13 @@ fn run_file_actions(file_name: &str, actions: Vec<(String, CollectedTest)>) -> R
                                     short_name, message
                                 ));
                             }
-                            Ok(Err(_)) => {} // Expected trap
+                            Ok(Err(e)) if is_trap(&e) => {} // Expected trap
+                            Ok(Err(e)) => {
+                                failures.push(format!(
+                                    "{}: expected trap '{}', got: {}",
+                                    short_name, message, e
+                                ));
+                            }
                             Err(p) => {
                                 failures.push(format!(
                                     "{}: expected trap '{}', got PANIC: {}",
