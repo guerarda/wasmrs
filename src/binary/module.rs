@@ -403,7 +403,8 @@ pub fn decode_bytes(bytes: Vec<u8>) -> std::result::Result<Module, MalformedErro
 
 #[cfg(test)]
 mod tests {
-    use crate::binary::types::FuncIndex;
+    use crate::binary::sections::data::DataSegmentMode;
+    use crate::binary::types::{FuncIndex, MemIndex};
 
     use super::*;
 
@@ -698,6 +699,32 @@ mod tests {
         let data = m.data.unwrap();
         assert_eq!(data.len(), 1);
         assert_eq!(data[0].data, vec![0xaa, 0xbb]);
+
+        Ok(())
+    }
+
+    #[test]
+    fn test_decode_data_segment_mem_index_leb128() -> anyhow::Result<()> {
+        // Unlike instruction memidx immediates (a single 0x00 byte), the
+        // data segment memidx is a full LEB128 u32
+        let bytes = [
+            b"\0asm\x01\x00\x00\x00" as &[u8],
+            b"\x0b\x09\x01", // Data section(11), size 9, one entry
+            b"\x02",         // flag 0x02: active, explicit mem_index
+            b"\x80\x01",     // mem_index: 128 as two-byte LEB128
+            b"\x41\x00\x0b", // offset expr: i32.const 0, end
+            b"\x01\xaa",     // data: length 1, bytes [0xAA]
+        ]
+        .concat();
+
+        let m = decode_bytes(bytes)?;
+        let data = m.data.unwrap();
+        assert_eq!(data.len(), 1);
+        assert!(matches!(
+            data[0].mode,
+            DataSegmentMode::Active { mem_index, .. } if mem_index == MemIndex(128)
+        ));
+        assert_eq!(data[0].data, vec![0xaa]);
 
         Ok(())
     }
