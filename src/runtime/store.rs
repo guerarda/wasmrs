@@ -1,6 +1,5 @@
-use core::fmt;
 use std::iter::repeat_n;
-use std::result;
+use std::{fmt, result};
 
 use crate::binary::sections::code::CodeEntry;
 use crate::binary::sections::data::DataSegment;

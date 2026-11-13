@@ -1,4 +1,4 @@
-use core::{error, fmt};
+use std::{error, fmt, result};
 
 use crate::binary::reader::{FromReader, InvalidEnumValueError, ReadError, Reader};
 use crate::binary::sections::global::GlobalType;
@@ -23,7 +23,7 @@ pub enum ImportDescType {
 impl TryFrom<u8> for ImportDescType {
     type Error = InvalidEnumValueError;
 
-    fn try_from(value: u8) -> std::result::Result<Self, Self::Error> {
+    fn try_from(value: u8) -> result::Result<Self, Self::Error> {
         match value {
             0x00 => Ok(Self::Func),
             0x01 => Ok(Self::Table),
@@ -40,7 +40,7 @@ impl TryFrom<u8> for ImportDescType {
 impl<'a> FromReader<'a> for ImportDescType {
     type Error = ReadError;
 
-    fn from_reader(reader: &mut Reader<'a>) -> std::result::Result<Self, Self::Error> {
+    fn from_reader(reader: &mut Reader<'a>) -> result::Result<Self, Self::Error> {
         let pos = reader.position() as usize;
         reader
             .read_u8()?
@@ -65,7 +65,7 @@ pub struct ImportEntry {
 }
 
 impl SectionEntry for ImportEntry {
-    fn decode(reader: &mut Reader) -> std::result::Result<Self, SectionErrorKind> {
+    fn decode(reader: &mut Reader) -> result::Result<Self, SectionErrorKind> {
         let mod_name: String = reader.read().map_err(ImportSectionReadError::ModuleName)?;
         let name: String = reader.read().map_err(ImportSectionReadError::EntityName)?;
 

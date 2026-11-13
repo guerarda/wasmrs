@@ -1,3 +1,5 @@
+use std::result;
+
 use crate::binary::reader::{FromReader, ReadError, ReadErrorKind, Reader};
 use crate::binary::sections::{SectionEntry, SectionErrorKind};
 use crate::binary::types::{
@@ -52,7 +54,7 @@ impl std::fmt::Display for TableReadError {
 impl<'a> FromReader<'a> for TableType {
     type Error = TableReadError;
 
-    fn from_reader(reader: &mut Reader<'a>) -> std::result::Result<Self, Self::Error> {
+    fn from_reader(reader: &mut Reader<'a>) -> result::Result<Self, Self::Error> {
         Ok(TableType {
             elemtype: reader.read().map_err(Self::Error::RefType)?,
             limit: reader.read().map_err(Self::Error::Limit)?,
@@ -63,7 +65,7 @@ impl<'a> FromReader<'a> for TableType {
 impl<'a> FromReader<'a> for TableEntry {
     type Error = TableReadError;
 
-    fn from_reader(reader: &mut Reader<'a>) -> std::result::Result<Self, Self::Error> {
+    fn from_reader(reader: &mut Reader<'a>) -> result::Result<Self, Self::Error> {
         let pos = reader.position();
         let b = reader.peek().map_err(Self::Error::Prefix)?;
         if b == 0x40 {
@@ -93,7 +95,7 @@ impl<'a> FromReader<'a> for TableEntry {
 }
 
 impl SectionEntry for TableEntry {
-    fn decode(reader: &mut Reader) -> std::result::Result<Self, SectionErrorKind> {
+    fn decode(reader: &mut Reader) -> result::Result<Self, SectionErrorKind> {
         reader.read().map_err(SectionErrorKind::TableSection)
     }
 }

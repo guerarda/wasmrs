@@ -1,4 +1,4 @@
-use core::{error, fmt};
+use std::{error, fmt, result};
 
 use crate::binary::reader::{FromReader, ReadError, ReadErrorKind, Reader, VecReadError};
 use crate::binary::sections::{SectionEntry, SectionErrorKind};
@@ -44,7 +44,7 @@ impl std::fmt::Display for DataSegmentModeReadError {
 impl<'a> FromReader<'a> for DataSegmentMode {
     type Error = DataSegmentModeReadError;
 
-    fn from_reader(reader: &mut Reader<'a>) -> std::result::Result<Self, Self::Error> {
+    fn from_reader(reader: &mut Reader<'a>) -> result::Result<Self, Self::Error> {
         let offset = reader.position() as usize;
         let flag: u32 = reader.read().map_err(Self::Error::Flag)?;
 
@@ -78,7 +78,7 @@ pub struct DataSegment {
 pub type DataSection = Vec<DataSegment>;
 
 impl SectionEntry for DataSegment {
-    fn decode(reader: &mut Reader) -> std::result::Result<Self, SectionErrorKind> {
+    fn decode(reader: &mut Reader) -> result::Result<Self, SectionErrorKind> {
         Ok(Self {
             mode: reader
                 .read()

@@ -1,4 +1,4 @@
-use std::{error, fmt};
+use std::{error, fmt, result};
 
 use crate::binary::reader::{FromReader, Reader};
 use crate::binary::sections::{SectionEntry, SectionErrorKind};
@@ -13,7 +13,7 @@ pub type MemorySection = Vec<MemType>;
 impl<'a> FromReader<'a> for MemType {
     type Error = MemTypeReadError;
 
-    fn from_reader(reader: &mut Reader<'a>) -> std::result::Result<Self, Self::Error> {
+    fn from_reader(reader: &mut Reader<'a>) -> result::Result<Self, Self::Error> {
         reader.read().map_err(MemTypeReadError).map(Self)
     }
 }
@@ -34,7 +34,7 @@ impl fmt::Display for MemTypeReadError {
 }
 
 impl SectionEntry for MemType {
-    fn decode(reader: &mut Reader) -> std::result::Result<Self, SectionErrorKind> {
+    fn decode(reader: &mut Reader) -> result::Result<Self, SectionErrorKind> {
         reader.read().map_err(SectionErrorKind::MemorySection)
     }
 }

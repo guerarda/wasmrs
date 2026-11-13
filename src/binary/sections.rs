@@ -238,13 +238,13 @@ impl error::Error for SectionErrorKind {
 /// Utility for decoding sections that are vector of entries. These
 /// are most of the Sections present in a module.
 pub trait SectionEntry: Sized {
-    fn decode(reader: &mut Reader) -> std::result::Result<Self, SectionErrorKind>;
+    fn decode(reader: &mut Reader) -> result::Result<Self, SectionErrorKind>;
 }
 
 pub fn decode_section<T: SectionEntry>(
     reader: &mut Reader,
     info: SectionInfo,
-) -> std::result::Result<Vec<T>, SectionError> {
+) -> result::Result<Vec<T>, SectionError> {
     let mut reader = reader.scoped(info.size).map_err(|e| SectionError {
         kind: Box::new(SectionErrorKind::SectionSize(e)),
         info,
@@ -257,7 +257,7 @@ pub fn decode_section<T: SectionEntry>(
         idx: None,
     })?;
 
-    let entries: std::result::Result<Vec<T>, SectionError> = (0..len)
+    let entries: result::Result<Vec<T>, SectionError> = (0..len)
         .map(|idx| {
             T::decode(&mut reader).map_err(|kind| SectionError {
                 kind: Box::new(kind),

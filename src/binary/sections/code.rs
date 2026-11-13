@@ -1,5 +1,4 @@
-use core::fmt;
-use std::error;
+use std::{error, fmt, result};
 
 use crate::binary::reader::{FromReader, ReadError, Reader, Result, VecReadError};
 use crate::binary::sections::{SectionEntry, SectionErrorKind};
@@ -24,7 +23,7 @@ pub struct CodeEntry {
 pub type CodeSection = Vec<CodeEntry>;
 
 impl SectionEntry for CodeEntry {
-    fn decode(reader: &mut Reader) -> std::result::Result<Self, SectionErrorKind> {
+    fn decode(reader: &mut Reader) -> result::Result<Self, SectionErrorKind> {
         let size = reader
             .read_u32()
             .map_err(CodeSectionReadError::FunctionCodeSize)?;

@@ -1,4 +1,4 @@
-use core::fmt;
+use std::fmt;
 
 use crate::binary::types::{RefType, ValType};
 use crate::runtime::RuntimeError;

@@ -74,7 +74,7 @@ impl fmt::Display for GlobalTypeReadError {
 impl<'a> FromReader<'a> for GlobalType {
     type Error = GlobalTypeReadError;
 
-    fn from_reader(reader: &mut Reader<'a>) -> std::result::Result<Self, Self::Error> {
+    fn from_reader(reader: &mut Reader<'a>) -> result::Result<Self, Self::Error> {
         let type_ = reader.read().map_err(Self::Error::Type)?;
         let mutflag = reader.read().map_err(Self::Error::MutabilityFlag)?;
 
@@ -89,7 +89,7 @@ pub struct GlobalEntry {
 }
 
 impl SectionEntry for GlobalEntry {
-    fn decode(reader: &mut Reader) -> std::result::Result<Self, SectionErrorKind> {
+    fn decode(reader: &mut Reader) -> result::Result<Self, SectionErrorKind> {
         Ok(GlobalEntry {
             gt: reader.read().map_err(GlobalSectionReadError::GlobalType)?,
             body: reader

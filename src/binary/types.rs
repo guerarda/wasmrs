@@ -1,4 +1,4 @@
-use core::{error, fmt, result};
+use std::{error, fmt, result};
 
 use crate::binary::reader::{
     FromReader, InvalidEnumValueError, ReadError, ReadErrorKind, Reader, VecReadError,
@@ -97,7 +97,7 @@ pub enum RefType {
 impl TryFrom<u8> for RefType {
     type Error = InvalidEnumValueError;
 
-    fn try_from(value: u8) -> std::result::Result<Self, Self::Error> {
+    fn try_from(value: u8) -> result::Result<Self, Self::Error> {
         match value {
             0x70 => Ok(RefType::Func),
             0x6f => Ok(RefType::Extern),
@@ -118,7 +118,7 @@ impl From<RefType> for ValType {
 impl<'a> FromReader<'a> for RefType {
     type Error = ReadError;
 
-    fn from_reader(reader: &mut Reader<'a>) -> std::result::Result<Self, Self::Error> {
+    fn from_reader(reader: &mut Reader<'a>) -> result::Result<Self, Self::Error> {
         let pos = reader.position() as usize;
         reader
             .read_u8()?
@@ -164,7 +164,7 @@ impl ValType {
 impl TryFrom<u8> for ValType {
     type Error = InvalidEnumValueError;
 
-    fn try_from(value: u8) -> std::result::Result<Self, Self::Error> {
+    fn try_from(value: u8) -> result::Result<Self, Self::Error> {
         match value {
             0x7f => Ok(ValType::I32),
             0x7e => Ok(ValType::I64),
@@ -183,7 +183,7 @@ impl TryFrom<u8> for ValType {
 impl<'a> FromReader<'a> for ValType {
     type Error = ReadError;
 
-    fn from_reader(reader: &mut Reader<'a>) -> std::result::Result<Self, ReadError> {
+    fn from_reader(reader: &mut Reader<'a>) -> result::Result<Self, ReadError> {
         let pos = reader.position() as usize;
         reader
             .read_u8()?
@@ -217,7 +217,7 @@ pub enum BlockType {
 impl<'a> FromReader<'a> for BlockType {
     type Error = ReadError;
 
-    fn from_reader(reader: &mut Reader<'a>) -> std::result::Result<Self, ReadError> {
+    fn from_reader(reader: &mut Reader<'a>) -> result::Result<Self, ReadError> {
         let pos = reader.position() as usize;
 
         let byte = reader.peek()?;
@@ -317,7 +317,7 @@ impl std::fmt::Display for ConstExpressionReadError {
 impl<'a> FromReader<'a> for ConstExpression {
     type Error = ConstExpressionReadError;
 
-    fn from_reader(reader: &mut Reader<'a>) -> std::result::Result<Self, Self::Error> {
+    fn from_reader(reader: &mut Reader<'a>) -> result::Result<Self, Self::Error> {
         let mut expr = Vec::<Instruction>::new();
 
         while !reader.is_exhausted() {
@@ -347,7 +347,7 @@ pub enum LimitFlag {
 impl TryFrom<u8> for LimitFlag {
     type Error = InvalidEnumValueError;
 
-    fn try_from(value: u8) -> std::result::Result<Self, Self::Error> {
+    fn try_from(value: u8) -> result::Result<Self, Self::Error> {
         match value {
             0x00 => Ok(Self::Min),
             0x01 => Ok(Self::MinMax),
@@ -362,7 +362,7 @@ impl TryFrom<u8> for LimitFlag {
 impl<'a> FromReader<'a> for LimitFlag {
     type Error = ReadError;
 
-    fn from_reader(reader: &mut Reader<'a>) -> std::result::Result<Self, Self::Error> {
+    fn from_reader(reader: &mut Reader<'a>) -> result::Result<Self, Self::Error> {
         let pos = reader.position() as usize;
         reader
             .read_u8()?
@@ -417,7 +417,7 @@ impl std::fmt::Display for LimitReadError {
 impl<'a> FromReader<'a> for Limit {
     type Error = LimitReadError;
 
-    fn from_reader(reader: &mut Reader<'a>) -> std::result::Result<Self, Self::Error> {
+    fn from_reader(reader: &mut Reader<'a>) -> result::Result<Self, Self::Error> {
         let flag: LimitFlag = reader.read().map_err(Self::Error::Flag)?;
         let min: u32 = reader.read().map_err(Self::Error::Min)?;
 
@@ -467,7 +467,7 @@ impl fmt::Display for BranchTableIdxReadError {
 impl<'a> FromReader<'a> for BranchTableIdx {
     type Error = BranchTableIdxReadError;
 
-    fn from_reader(reader: &mut Reader<'a>) -> std::result::Result<Self, Self::Error> {
+    fn from_reader(reader: &mut Reader<'a>) -> result::Result<Self, Self::Error> {
         let labels = reader.read().map_err(Self::Error::Labels)?;
         let default = reader.read().map_err(Self::Error::Default)?;
 
@@ -514,7 +514,7 @@ impl fmt::Display for MemArgReadError {
 impl<'a> FromReader<'a> for MemArg {
     type Error = MemArgReadError;
 
-    fn from_reader(reader: &mut Reader<'a>) -> std::result::Result<Self, Self::Error> {
+    fn from_reader(reader: &mut Reader<'a>) -> result::Result<Self, Self::Error> {
         let pos = reader.position();
         let align: u32 = reader.read().map_err(Self::Error::Align).and_then(|a| {
             (a < 32)

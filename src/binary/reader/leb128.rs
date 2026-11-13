@@ -1,7 +1,6 @@
-use core::fmt;
 use std::error::Error;
 use std::fmt::{Display, Formatter};
-use std::io;
+use std::{fmt, io};
 
 /// Returns one byte
 pub fn read_u8<R: std::io::Read>(reader: &mut R) -> Result<u8, DecodeError> {

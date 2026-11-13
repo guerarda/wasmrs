@@ -1,11 +1,11 @@
-mod leb128;
-
-use leb128::DecodeError;
-
 use std::io::BufRead;
 use std::ops::Range;
 use std::string::FromUtf8Error;
-use std::{error, fmt, io};
+use std::{error, fmt, io, result};
+
+use leb128::DecodeError;
+
+mod leb128;
 
 pub struct Reader<'a> {
     pub cursor: io::Cursor<&'a [u8]>,
@@ -26,7 +26,7 @@ impl<'a> Reader<'a> {
         bytes: &'a [u8],
         start: usize,
         end: usize,
-    ) -> std::result::Result<Self, ReadError> {
+    ) -> result::Result<Self, ReadError> {
         // Check that the range is valid for the slice
         if bytes.get(start..end).is_none() {
             return Err(ReadError {
@@ -84,7 +84,7 @@ impl<'a> Reader<'a> {
         self.position() >= self.range.end
     }
 
-    pub fn ensure(&self, remaining: u32) -> std::result::Result<(), ReadError> {
+    pub fn ensure(&self, remaining: u32) -> result::Result<(), ReadError> {
         let pos = self.position();
         let actual = self.range.end.saturating_sub(pos);
         if remaining as u64 > actual {
@@ -171,7 +171,7 @@ impl<'a> Reader<'a> {
         Ok(f64::from_le_bytes(buf))
     }
 
-    pub fn read<T: FromReader<'a>>(&mut self) -> std::result::Result<T, T::Error> {
+    pub fn read<T: FromReader<'a>>(&mut self) -> result::Result<T, T::Error> {
         T::from_reader(self)
     }
 
@@ -207,19 +207,19 @@ impl<'a> io::Read for Reader<'a> {
     }
 }
 
-pub type Result<T> = std::result::Result<T, ReadError>;
+pub type Result<T> = result::Result<T, ReadError>;
 
 /// FromReader Trait
 pub trait FromReader<'a>: Sized {
     type Error;
 
-    fn from_reader(reader: &mut Reader<'a>) -> std::result::Result<Self, Self::Error>;
+    fn from_reader(reader: &mut Reader<'a>) -> result::Result<Self, Self::Error>;
 }
 
 impl<'a, T: FromReader<'a>> FromReader<'a> for Vec<T> {
     type Error = VecReadError<T::Error>;
 
-    fn from_reader(reader: &mut Reader<'a>) -> std::result::Result<Self, Self::Error> {
+    fn from_reader(reader: &mut Reader<'a>) -> result::Result<Self, Self::Error> {
         let len = reader.read_u32().map_err(VecReadError::Count)? as usize;
         (0..len)
             .map(|index| {
@@ -296,7 +296,7 @@ impl<'a> FromReader<'a> for String {
 impl<'a, T: FromReader<'a>, U: FromReader<'a, Error = T::Error>> FromReader<'a> for (T, U) {
     type Error = T::Error;
 
-    fn from_reader(reader: &mut Reader<'a>) -> std::result::Result<Self, Self::Error> {
+    fn from_reader(reader: &mut Reader<'a>) -> result::Result<Self, Self::Error> {
         Ok((reader.read()?, reader.read()?))
     }
 }

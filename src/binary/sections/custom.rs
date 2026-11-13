@@ -1,5 +1,5 @@
-use core::{error, fmt};
 use std::ops::Range;
+use std::{error, fmt, result};
 
 use crate::binary::reader::{ReadError, Reader};
 use crate::binary::sections::{SectionError, SectionErrorKind, SectionInfo};
@@ -16,7 +16,7 @@ pub struct CustomSection {
 pub fn decode_custom_section(
     reader: &mut Reader,
     info: SectionInfo,
-) -> std::result::Result<CustomSection, SectionError> {
+) -> result::Result<CustomSection, SectionError> {
     let name = reader
         .read()
         .map_err(CustomSectionReadError::Name)

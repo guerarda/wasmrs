@@ -1,4 +1,4 @@
-use core::{error, fmt};
+use std::{error, fmt, result};
 
 use crate::binary::reader::{FromReader, ReadError, ReadErrorKind, Reader, VecReadError};
 use crate::binary::sections::{SectionEntry, SectionErrorKind};
@@ -12,7 +12,7 @@ struct FuncTypeMarker();
 impl<'a> FromReader<'a> for FuncTypeMarker {
     type Error = ReadError;
 
-    fn from_reader(reader: &mut Reader<'a>) -> std::result::Result<Self, Self::Error> {
+    fn from_reader(reader: &mut Reader<'a>) -> result::Result<Self, Self::Error> {
         let offset = reader.position() as usize;
         let v = reader.read_u8()?;
 
@@ -31,7 +31,7 @@ impl<'a> FromReader<'a> for FuncTypeMarker {
 }
 
 impl SectionEntry for FuncType {
-    fn decode(reader: &mut Reader) -> std::result::Result<Self, SectionErrorKind> {
+    fn decode(reader: &mut Reader) -> result::Result<Self, SectionErrorKind> {
         let _: FuncTypeMarker = reader.read().map_err(TypeSectionReadError::Marker)?;
 
         Ok(FuncType {

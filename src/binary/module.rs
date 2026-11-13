@@ -1,3 +1,5 @@
+use std::result;
+
 use crate::instructions::Instruction;
 
 use super::reader::{ReadError, ReadErrorKind, Reader};
@@ -211,7 +213,7 @@ impl<'a> ModuleReader<'a> {
         Ok(())
     }
 
-    fn read_toc(&mut self) -> std::result::Result<Vec<SectionInfo>, MalformedError> {
+    fn read_toc(&mut self) -> result::Result<Vec<SectionInfo>, MalformedError> {
         let mut v: Vec<SectionInfo> = Vec::new();
         let mut seen: HashMap<SectionId, SectionInfo> = HashMap::new();
 
@@ -271,7 +273,7 @@ impl<'a> ModuleReader<'a> {
 }
 
 /// Decode a module from bytes (parsing only, no instantiation)
-pub fn decode_bytes(bytes: Vec<u8>) -> std::result::Result<Module, MalformedError> {
+pub fn decode_bytes(bytes: Vec<u8>) -> result::Result<Module, MalformedError> {
     let mut m = Module::from_bytes(bytes);
 
     let mut r = ModuleReader::from_module(&m);
