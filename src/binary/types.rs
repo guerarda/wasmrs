@@ -1,75 +1,64 @@
-use core::{error, fmt};
+use core::{error, fmt, result};
 
 use crate::binary::reader::{
     FromReader, InvalidEnumValueError, ReadError, ReadErrorKind, Reader, VecReadError,
 };
 use crate::instructions::{Instruction, InstructionError, decode_instruction};
 
-/// Label Index
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub struct LabelIndex(pub u32);
+/// Define a u32 backed index type
+macro_rules! index_type {
+    ($(#[$meta:meta])* $name:ident) => {
+        $(#[$meta])*
+        #[derive(Debug, Clone, Copy, PartialEq, Eq)]
+        pub struct $name(pub u32);
 
-impl LabelIndex {
-    pub fn as_usize(self) -> usize {
-        self.0 as usize
-    }
+        impl $name {
+            pub const ZERO : Self = Self(0);
+
+            pub fn as_usize(self) -> usize {
+                self.0 as usize
+            }
+        }
+    };
+
+    // Type specific LEB decoding
+    ($(#[$meta:meta])* $name:ident, leb) => {
+        index_type!($(#[$meta])* $name);
+
+        impl<'a> FromReader<'a> for $name {
+            type Error = ReadError;
+
+            fn from_reader(reader: &mut Reader<'a>) -> result::Result<Self, Self::Error> {
+                reader.read().map($name)
+            }
+        }
+    };
 }
 
-impl<'a> FromReader<'a> for LabelIndex {
-    type Error = ReadError;
-
-    fn from_reader(reader: &mut Reader<'a>) -> std::result::Result<Self, Self::Error> {
-        reader.read().map(LabelIndex)
-    }
-}
-
-/// Type Index
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub struct TypeIndex(pub u32);
-
-impl TypeIndex {
-    pub fn as_usize(self) -> usize {
-        self.0 as usize
-    }
-}
-
-impl<'a> FromReader<'a> for TypeIndex {
-    type Error = ReadError;
-
-    fn from_reader(reader: &mut Reader<'a>) -> std::result::Result<Self, Self::Error> {
-        reader.read().map(TypeIndex)
-    }
-}
-
-/// Func Index
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub struct FuncIndex(pub u32);
-
-impl FuncIndex {
-    pub fn as_usize(self) -> usize {
-        self.0 as usize
-    }
-}
-
-impl<'a> FromReader<'a> for FuncIndex {
-    type Error = ReadError;
-
-    fn from_reader(reader: &mut Reader<'a>) -> std::result::Result<Self, Self::Error> {
-        reader.read().map(FuncIndex)
-    }
-}
-
-/// Mem Index
-#[derive(Debug, Clone, Copy, PartialEq)]
-pub struct MemIndex(pub(crate) u32);
-
-impl MemIndex {
-    pub const ZERO: Self = Self(0);
-
-    pub fn as_usize(self) -> usize {
-        self.0 as usize
-    }
-}
+index_type!(/// Label Index
+    LabelIndex, leb
+);
+index_type!(/// Type Index
+    TypeIndex, leb
+);
+index_type!(/// Func Index
+    FuncIndex, leb
+);
+index_type!(/// Global Index
+    GlobalIndex, leb
+);
+index_type!(/// Table Index
+    TableIndex, leb
+);
+index_type!(/// Element Index
+    ElementIndex, leb
+);
+index_type!(/// Data Index
+    DataIndex, leb
+);
+index_type!(/// Mem Index
+    MemIndex
+);
 
 impl TryFrom<u32> for MemIndex {
     type Error = InvalidEnumValueError;
@@ -88,90 +77,12 @@ impl TryFrom<u32> for MemIndex {
 impl<'a> FromReader<'a> for MemIndex {
     type Error = ReadError;
 
-    fn from_reader(reader: &mut Reader<'a>) -> std::result::Result<Self, Self::Error> {
+    fn from_reader(reader: &mut Reader<'a>) -> result::Result<Self, Self::Error> {
         let pos = reader.position() as usize;
         // Wasm 2.0 enforces that MemIdx should be a single byte 0x00
         (reader.read_u8()? as u32)
             .try_into()
             .map_err(|e| ReadError::at_offset(e, pos))
-    }
-}
-
-/// Global Index
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub struct GlobalIndex(pub(crate) u32);
-
-impl GlobalIndex {
-    pub fn as_usize(self) -> usize {
-        self.0 as usize
-    }
-}
-
-impl<'a> FromReader<'a> for GlobalIndex {
-    type Error = ReadError;
-
-    fn from_reader(reader: &mut Reader<'a>) -> std::result::Result<Self, Self::Error> {
-        reader.read().map(GlobalIndex)
-    }
-}
-
-/// Table Index
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub struct TableIndex(pub(crate) u32);
-
-impl TableIndex {
-    pub const ZERO: Self = Self(0);
-
-    pub fn as_usize(self) -> usize {
-        self.0 as usize
-    }
-}
-
-impl<'a> FromReader<'a> for TableIndex {
-    type Error = ReadError;
-
-    fn from_reader(reader: &mut Reader<'a>) -> std::result::Result<Self, Self::Error> {
-        reader.read().map(TableIndex)
-    }
-}
-
-/// Element Index
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub struct ElementIndex(pub(crate) u32);
-
-impl ElementIndex {
-    pub const ZERO: Self = Self(0);
-
-    pub fn as_usize(self) -> usize {
-        self.0 as usize
-    }
-}
-
-impl<'a> FromReader<'a> for ElementIndex {
-    type Error = ReadError;
-
-    fn from_reader(reader: &mut Reader<'a>) -> std::result::Result<Self, Self::Error> {
-        reader.read().map(ElementIndex)
-    }
-}
-
-/// Data Index
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub struct DataIndex(pub(crate) u32);
-
-impl DataIndex {
-    pub const ZERO: Self = Self(0);
-
-    pub fn as_usize(self) -> usize {
-        self.0 as usize
-    }
-}
-
-impl<'a> FromReader<'a> for DataIndex {
-    type Error = ReadError;
-
-    fn from_reader(reader: &mut Reader<'a>) -> std::result::Result<Self, Self::Error> {
-        reader.read().map(DataIndex)
     }
 }
 
