@@ -32,6 +32,7 @@
             rust
             pkgs.cargo-fuzz
             pkgs.wabt
+            pkgs.wasmtime
           ];
 
           shellHook = ''
