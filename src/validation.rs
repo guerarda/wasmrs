@@ -1,6 +1,5 @@
 use std::{error, fmt, result};
 
-use const_expr::ConstExpressionValidationError;
 use sections::global::GlobalValidationError;
 use sections::import::ImportValidationError;
 use sections::memory::MemoryValidationError;
@@ -103,7 +102,6 @@ impl fmt::Display for ValueType {
 #[derive(Debug)]
 #[non_exhaustive]
 pub enum ValidationError {
-    Module(ValidationErrorKind),
     Table {
         index: usize,
         source: TableValidationError,
@@ -137,12 +135,12 @@ pub enum ValidationError {
         source: DataValidationError,
     },
     StartFunction(StartFunctionValidationError),
+    FunctionCodeMismatch,
 }
 
 impl error::Error for ValidationError {
     fn source(&self) -> Option<&(dyn error::Error + 'static)> {
         match &self {
-            Self::Module(e) => Some(e),
             Self::Function { index: _, source } => Some(source),
             Self::Table { index: _, source } => Some(source),
             Self::Memory { index: _, source } => Some(source),
@@ -152,6 +150,7 @@ impl error::Error for ValidationError {
             Self::Export { index: _, source } => Some(source),
             Self::Data { index: _, source } => Some(source),
             Self::StartFunction(e) => Some(e),
+            Self::FunctionCodeMismatch => None,
         }
     }
 }
@@ -159,7 +158,6 @@ impl error::Error for ValidationError {
 impl fmt::Display for ValidationError {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         match &self {
-            Self::Module(_) => write!(f, "invalid module"),
             Self::Function { index, .. } => write!(f, "validating function at index {index}"),
             Self::Table { index, .. } => write!(f, "validating table at index {index}"),
             Self::Global { index, .. } => write!(f, "validating global at index {index}"),
@@ -173,13 +171,8 @@ impl fmt::Display for ValidationError {
             }
             Self::Export { index, .. } => write!(f, "validating export at index {index}"),
             Self::StartFunction(_) => write!(f, "invalid start function"),
+            Self::FunctionCodeMismatch => write!(f, "function and code section mismatch"),
         }
-    }
-}
-
-impl From<ValidationErrorKind> for ValidationError {
-    fn from(value: ValidationErrorKind) -> Self {
-        ValidationError::Module(value)
     }
 }
 
@@ -298,122 +291,6 @@ impl fmt::Display for LimitValidationError {
                 write!(f, "limit max ({max}) exceeds allowed max ({limit})")
             }
         }
-    }
-}
-
-#[derive(Debug)]
-#[non_exhaustive]
-pub enum ValidationErrorKind {
-    ControlStackUnderflow,
-    ValueStackUnderflow,
-    TypeMismatch,
-    TableTypeMismatch,
-    ElseWithoutMatchingIf,
-    UndeclaredFunctionReference,
-    ImmutableGlobal,
-    InvalidSelectTypes,
-    InvalidMemAlignment,
-    InvalidElement,
-    ConstantExpressionRequired,
-    DuplicatExportName,
-    FunctionCodeMismatch,
-    ConstExprError {
-        source: Box<ConstExpressionValidationError>,
-    },
-    InvalidIndex(IndexValidationError),
-}
-
-impl error::Error for ValidationErrorKind {
-    fn source(&self) -> Option<&(dyn error::Error + 'static)> {
-        match self {
-            Self::ConstExprError { source } => Some(source),
-            Self::InvalidIndex(e) => Some(e),
-            _ => None,
-        }
-    }
-}
-
-impl fmt::Display for ValidationErrorKind {
-    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        match self {
-            Self::ControlStackUnderflow => write!(f, "control stack underflow"),
-            Self::ValueStackUnderflow => write!(f, "value stack underflow"),
-            Self::TypeMismatch => write!(f, "type mismatch"),
-            Self::TableTypeMismatch => write!(f, "table type mismatch"),
-            Self::ElseWithoutMatchingIf => write!(f, "else without matching if"),
-            Self::UndeclaredFunctionReference => write!(f, "undeclared function reference"),
-            Self::ImmutableGlobal => write!(f, "immutable global"),
-            Self::InvalidSelectTypes => write!(f, "select types must have exactly one entry"),
-            Self::InvalidMemAlignment => write!(f, "invalid mem alignment"),
-            Self::InvalidElement => write!(f, "invalid element"),
-            Self::ConstantExpressionRequired => write!(f, "constant expression required"),
-            Self::DuplicatExportName => write!(f, "duplicate export name"),
-            Self::FunctionCodeMismatch => write!(f, "function and code section mismatch"),
-            Self::ConstExprError { .. } => write!(f, "CONST EXPR ERROR PLACEHOLDER"),
-            Self::InvalidIndex(_) => write!(f, "invalid index"),
-        }
-    }
-}
-
-impl From<ConstExpressionValidationError> for ValidationErrorKind {
-    fn from(value: ConstExpressionValidationError) -> Self {
-        Self::ConstExprError {
-            source: Box::new(value),
-        }
-    }
-}
-
-impl From<IndexValidationError> for ValidationErrorKind {
-    fn from(value: IndexValidationError) -> Self {
-        ValidationErrorKind::InvalidIndex(value)
-    }
-}
-
-impl ValidationErrorKind {
-    fn mint(e: ValidationErrorKind) -> ValidationErrorKind {
-        #[cfg(feature = "debug-errors")]
-        dbg_breakpoint::breakpoint_if_debugging();
-        e
-    }
-
-    fn type_mismatch() -> Self {
-        Self::mint(ValidationErrorKind::TypeMismatch)
-    }
-
-    fn value_stack_underflow() -> Self {
-        Self::mint(ValidationErrorKind::ValueStackUnderflow)
-    }
-
-    fn control_stack_underflow() -> Self {
-        Self::mint(ValidationErrorKind::ControlStackUnderflow)
-    }
-
-    fn table_type_mismatch() -> Self {
-        Self::mint(ValidationErrorKind::TableTypeMismatch)
-    }
-
-    fn else_without_matching_if() -> Self {
-        Self::mint(ValidationErrorKind::ElseWithoutMatchingIf)
-    }
-
-    fn undeclared_function_reference() -> Self {
-        Self::mint(ValidationErrorKind::UndeclaredFunctionReference)
-    }
-
-    fn immutable_global() -> Self {
-        Self::mint(ValidationErrorKind::ImmutableGlobal)
-    }
-
-    fn invalid_select_types() -> Self {
-        Self::mint(ValidationErrorKind::InvalidSelectTypes)
-    }
-
-    fn invalid_mem_alignment() -> Self {
-        Self::mint(ValidationErrorKind::InvalidMemAlignment)
-    }
-
-    fn function_code_mismatch() -> Self {
-        Self::mint(ValidationErrorKind::FunctionCodeMismatch)
     }
 }
 

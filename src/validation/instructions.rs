@@ -1,4 +1,4 @@
-use std::result;
+use std::{error, fmt, result};
 
 use crate::binary::module::Module;
 use crate::binary::sections::code::{CodeEntry, FuncLocal};
@@ -8,15 +8,13 @@ use crate::binary::types::{
     BlockType, FuncIndex, FuncType, LabelIndex, MemArg, MemIndex, RefType, ValType,
 };
 use crate::instructions::Instruction;
-use crate::validation::{
-    CtrlFrame, IndexValidationError, ValidationErrorKind, Validator, ValueType,
-};
+use crate::validation::{CtrlFrame, IndexValidationError, Validator, ValueType};
 
 /// Converts a Block Type into a ([t1*], [t2*])
 fn block_type(
     bt: &BlockType,
     module: &Module,
-) -> result::Result<(Vec<ValueType>, Vec<ValueType>), ValidationErrorKind> {
+) -> result::Result<(Vec<ValueType>, Vec<ValueType>), InstructionValidationError> {
     Ok(match bt {
         BlockType::Empty => (vec![], vec![]),
         BlockType::Value(vt) => (vec![], vec![vt.into()]),
@@ -75,15 +73,18 @@ impl Validator {
     fn validate_mem_alignment(
         memarg: &MemArg,
         byte_size: u32,
-    ) -> result::Result<(), ValidationErrorKind> {
+    ) -> result::Result<(), InstructionValidationError> {
         if (1 << memarg.align) > byte_size {
-            Err(ValidationErrorKind::invalid_mem_alignment())
+            Err(InstructionValidationError::invalid_mem_alignment())
         } else {
             Ok(())
         }
     }
 
-    fn validate_binop(&mut self, valtype: ValType) -> result::Result<(), ValidationErrorKind> {
+    fn validate_binop(
+        &mut self,
+        valtype: ValType,
+    ) -> result::Result<(), InstructionValidationError> {
         // [t t] -> [t]
         let valtype = valtype.into();
         self.pop_val_expect(valtype)?;
@@ -92,7 +93,10 @@ impl Validator {
         Ok(())
     }
 
-    fn validate_unop(&mut self, valtype: ValType) -> result::Result<(), ValidationErrorKind> {
+    fn validate_unop(
+        &mut self,
+        valtype: ValType,
+    ) -> result::Result<(), InstructionValidationError> {
         // [t] -> [t]
         let valtype = valtype.into();
         self.pop_val_expect(valtype)?;
@@ -104,7 +108,7 @@ impl Validator {
         &mut self,
         from_valtype: ValType,
         to_valtype: ValType,
-    ) -> result::Result<(), ValidationErrorKind> {
+    ) -> result::Result<(), InstructionValidationError> {
         // [t1] -> [t2]
         let from_valtype = from_valtype.into();
         let to_valtype = to_valtype.into();
@@ -113,7 +117,10 @@ impl Validator {
         Ok(())
     }
 
-    fn validate_compop(&mut self, valtype: ValType) -> result::Result<(), ValidationErrorKind> {
+    fn validate_compop(
+        &mut self,
+        valtype: ValType,
+    ) -> result::Result<(), InstructionValidationError> {
         // [t t] -> [i32]
         let valtype = valtype.into();
         self.pop_val_expect(valtype)?;
@@ -128,7 +135,7 @@ impl Validator {
         memarg: &MemArg,
         byte_size: u32,
         valuetype: ValType,
-    ) -> result::Result<(), ValidationErrorKind> {
+    ) -> result::Result<(), InstructionValidationError> {
         // mems[0] is defined in the context
         let _ = Self::mem_type_at(module, MemIndex::ZERO)?;
 
@@ -147,7 +154,7 @@ impl Validator {
         memarg: &MemArg,
         byte_size: u32,
         valuetype: ValType,
-    ) -> result::Result<(), ValidationErrorKind> {
+    ) -> result::Result<(), InstructionValidationError> {
         // mems[0] is defined in the context
         let _ = Self::mem_type_at(module, MemIndex::ZERO)?;
 
@@ -167,7 +174,7 @@ impl Validator {
         entry: &CodeEntry,
         module: &Module,
         declared_refs: &[FuncIndex],
-    ) -> result::Result<(), ValidationErrorKind> {
+    ) -> result::Result<(), InstructionValidationError> {
         match instruction {
             Instruction::Unreachable => self.unreachable(),
             Instruction::Nop => (),
@@ -193,7 +200,7 @@ impl Validator {
             Instruction::Else => {
                 let frame = self.pop_ctrl()?;
                 if !matches!(frame.opcode, Instruction::If(_)) {
-                    return Err(ValidationErrorKind::else_without_matching_if());
+                    return Err(InstructionValidationError::else_without_matching_if());
                 }
                 self.push_ctrl(Instruction::Else, frame.start_types, frame.end_types)
             }
@@ -202,13 +209,13 @@ impl Validator {
                 if matches!(frame.opcode, Instruction::If(_))
                     && frame.start_types != frame.end_types
                 {
-                    return Err(ValidationErrorKind::type_mismatch());
+                    return Err(InstructionValidationError::type_mismatch());
                 }
                 self.push_vals(&frame.end_types);
             }
             Instruction::Br(n) => {
                 if self.ctrls.len() <= n.as_usize() {
-                    return Err(ValidationErrorKind::control_stack_underflow());
+                    return Err(InstructionValidationError::control_stack_underflow());
                 }
                 // FIXME Avoid Copy. pop_vals must be in ValueStack impl
                 let lt = label_types(*n, &self.ctrls).to_vec();
@@ -217,7 +224,7 @@ impl Validator {
             }
             Instruction::BrIf(n) => {
                 if self.ctrls.len() <= n.as_usize() {
-                    return Err(ValidationErrorKind::control_stack_underflow());
+                    return Err(InstructionValidationError::control_stack_underflow());
                 }
                 self.pop_val_expect(ValueType::I32)?;
 
@@ -231,7 +238,7 @@ impl Validator {
 
                 // Verify the default target exists and get its arity
                 if self.ctrls.len() <= idx.default.as_usize() {
-                    return Err(ValidationErrorKind::control_stack_underflow());
+                    return Err(InstructionValidationError::control_stack_underflow());
                 }
                 let m_types = label_types(idx.default, &self.ctrls).to_vec();
                 let arity = m_types.len();
@@ -241,11 +248,11 @@ impl Validator {
                     // the default target's. And that its types are
                     // compatible with what's currently on the stack.
                     if self.ctrls.len() <= n.as_usize() {
-                        return Err(ValidationErrorKind::control_stack_underflow());
+                        return Err(InstructionValidationError::control_stack_underflow());
                     }
                     let n_types = label_types(*n, &self.ctrls).to_vec();
                     if n_types.len() != arity {
-                        return Err(ValidationErrorKind::type_mismatch());
+                        return Err(InstructionValidationError::type_mismatch());
                     }
                     let mut actual = self.pop_vals_expect(&n_types)?;
                     actual.reverse();
@@ -286,7 +293,7 @@ impl Validator {
                 // [t1* i32] -> [t2*]
                 let table_type = Self::table_type_at(module, *table_idx)?;
                 if !matches!(table_type.elemtype, RefType::Func) {
-                    return Err(ValidationErrorKind::table_type_mismatch());
+                    return Err(InstructionValidationError::table_type_mismatch());
                 }
 
                 self.pop_val_expect(ValueType::I32)?;
@@ -320,11 +327,11 @@ impl Validator {
                     |t: &ValueType| t.is_num() || t.is_vec() || *t == ValueType::Unknown;
 
                 if !is_num_or_vec(&t1) || !is_num_or_vec(&t2) {
-                    return Err(ValidationErrorKind::type_mismatch());
+                    return Err(InstructionValidationError::type_mismatch());
                 }
 
                 if t1 != t2 && t1 != ValueType::Unknown && t2 != ValueType::Unknown {
-                    return Err(ValidationErrorKind::type_mismatch());
+                    return Err(InstructionValidationError::type_mismatch());
                 }
 
                 self.push_val(if t1 == ValueType::Unknown { t2 } else { t1 });
@@ -332,7 +339,7 @@ impl Validator {
             Instruction::SelectT(vt) => {
                 // [t t i32] -> [t]
                 let [t] = vt.as_slice() else {
-                    return Err(ValidationErrorKind::invalid_select_types());
+                    return Err(InstructionValidationError::invalid_select_types());
                 };
 
                 let t = t.into();
@@ -366,7 +373,7 @@ impl Validator {
                 // [t] -> []
                 let gt = Self::global_type_at(module, *idx)?;
                 if matches!(gt.mutflag, MutabilityFlag::Const) {
-                    return Err(ValidationErrorKind::immutable_global());
+                    return Err(InstructionValidationError::immutable_global());
                 }
                 self.pop_val_expect(gt.into())?;
             }
@@ -632,7 +639,7 @@ impl Validator {
                 // Check that the function index has been declared for use
                 // as reference.
                 if !declared_refs.contains(idx) {
-                    return Err(ValidationErrorKind::undeclared_function_reference());
+                    return Err(InstructionValidationError::undeclared_function_reference());
                 }
 
                 self.push_val(ValueType::Ref(RefType::Func))
@@ -717,7 +724,7 @@ impl Validator {
                 };
 
                 if elemtype != tabletype.elemtype {
-                    return Err(ValidationErrorKind::type_mismatch());
+                    return Err(InstructionValidationError::type_mismatch());
                 }
             }
             Instruction::ElemDrop(idx) => {
@@ -736,7 +743,7 @@ impl Validator {
                 let src_type = Self::table_type_at(module, *srcidx)?;
 
                 if src_type.elemtype != dst_type.elemtype {
-                    return Err(ValidationErrorKind::type_mismatch());
+                    return Err(InstructionValidationError::type_mismatch());
                 }
             }
             Instruction::TableGrow(idx) => {
@@ -764,6 +771,84 @@ impl Validator {
             }
         }
         Ok(())
+    }
+}
+
+/// Instruction Validation Error
+#[derive(Debug)]
+#[non_exhaustive]
+pub enum InstructionValidationError {
+    ControlStackUnderflow,
+    ValueStackUnderflow,
+    TypeMismatch,
+    TableTypeMismatch,
+    ElseWithoutMatchingIf,
+    UndeclaredFunctionReference,
+    ImmutableGlobal,
+    InvalidSelectTypes,
+    InvalidMemAlignment,
+    InvalidIndex(IndexValidationError),
+}
+
+macro_rules! error_constructors {
+    ($($name:ident => $variant:ident), *$(,)?) =>  {
+        $(
+            pub fn $name() -> Self {
+                Self::with_debug_break(Self::$variant)
+            }
+        )*
+    }
+}
+
+impl InstructionValidationError {
+    fn with_debug_break(e: InstructionValidationError) -> InstructionValidationError {
+        #[cfg(feature = "debug-errors")]
+        dbg_breakpoint::breakpoint_if_debugging();
+        e
+    }
+
+    error_constructors! {
+        control_stack_underflow => ControlStackUnderflow,
+        value_stack_underflow => ValueStackUnderflow,
+        type_mismatch => TypeMismatch,
+        table_type_mismatch => TableTypeMismatch,
+        else_without_matching_if => ElseWithoutMatchingIf,
+        undeclared_function_reference => UndeclaredFunctionReference,
+        immutable_global => ImmutableGlobal,
+        invalid_select_types => InvalidSelectTypes,
+        invalid_mem_alignment => InvalidMemAlignment,
+    }
+}
+
+impl From<IndexValidationError> for InstructionValidationError {
+    fn from(value: IndexValidationError) -> Self {
+        InstructionValidationError::InvalidIndex(value)
+    }
+}
+
+impl error::Error for InstructionValidationError {
+    fn source(&self) -> Option<&(dyn error::Error + 'static)> {
+        match &self {
+            Self::InvalidIndex(e) => Some(e),
+            _ => None,
+        }
+    }
+}
+
+impl fmt::Display for InstructionValidationError {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        match &self {
+            Self::ControlStackUnderflow => write!(f, "control stack underflow"),
+            Self::ValueStackUnderflow => write!(f, "value stack underflow"),
+            Self::TypeMismatch => write!(f, "type mismatch"),
+            Self::TableTypeMismatch => write!(f, "table type mismatch"),
+            Self::ElseWithoutMatchingIf => write!(f, "else without matching if"),
+            Self::UndeclaredFunctionReference => write!(f, "undeclared function reference"),
+            Self::ImmutableGlobal => write!(f, "immutable global"),
+            Self::InvalidSelectTypes => write!(f, "select types must have exactly one entry"),
+            Self::InvalidMemAlignment => write!(f, "invalid mem alignment"),
+            Self::InvalidIndex(_) => write!(f, "invalid index"),
+        }
     }
 }
 
@@ -812,7 +897,7 @@ mod tests {
                     source: FunctionValidationError::Instruction {
                         index: 0,
                         name: _,
-                        kind: ValidationErrorKind::InvalidIndex(IndexValidationError {
+                        kind: InstructionValidationError::InvalidIndex(IndexValidationError {
                             space: IndexSpace::Type,
                             index: 1,
                             count: 1
@@ -1100,7 +1185,7 @@ mod tests {
                         source: FunctionValidationError::Instruction {
                             index,
                             name: _,
-                            kind: ValidationErrorKind::InvalidIndex(IndexValidationError {
+                            kind: InstructionValidationError::InvalidIndex(IndexValidationError {
                                 space: IndexSpace::Memory,
                                 index: 0,
                                 count: 0
@@ -1200,7 +1285,7 @@ mod tests {
                     source: FunctionValidationError::Instruction {
                         index: 0,
                         name: _,
-                        kind: ValidationErrorKind::InvalidIndex(IndexValidationError {
+                        kind: InstructionValidationError::InvalidIndex(IndexValidationError {
                             space: IndexSpace::Local,
                             index: 5,
                             count: 5
@@ -1236,7 +1321,7 @@ mod tests {
                     source: FunctionValidationError::Instruction {
                         index: 0,
                         name: _,
-                        kind: ValidationErrorKind::InvalidIndex(IndexValidationError {
+                        kind: InstructionValidationError::InvalidIndex(IndexValidationError {
                             space: IndexSpace::Data,
                             index: 2,
                             count: 2
@@ -1276,7 +1361,7 @@ mod tests {
                     source: FunctionValidationError::Instruction {
                         index: 3,
                         name: _,
-                        kind: ValidationErrorKind::InvalidIndex(IndexValidationError {
+                        kind: InstructionValidationError::InvalidIndex(IndexValidationError {
                             space: IndexSpace::Data,
                             index: 2,
                             count: 2

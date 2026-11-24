@@ -74,9 +74,8 @@ mod tests {
     use super::*;
     use crate::RefType;
     use crate::binary::module::decode_bytes;
-    use crate::validation::{
-        IndexSpace, IndexValidationError, ValidationErrorKind, validate_module,
-    };
+    use crate::validation::instructions::InstructionValidationError;
+    use crate::validation::{IndexSpace, IndexValidationError, validate_module};
 
     #[test]
     fn test_table_min_exceeds_max() -> anyhow::Result<()> {
@@ -143,11 +142,13 @@ mod tests {
                     source: TableValidationError::InvalidConstExpression(
                         ConstExpressionValidationError::Instruction {
                             index: 0,
-                            source: ValidationErrorKind::InvalidIndex(IndexValidationError {
-                                space: IndexSpace::Function,
-                                index: 5,
-                                count: 0
-                            }),
+                            source: InstructionValidationError::InvalidIndex(
+                                IndexValidationError {
+                                    space: IndexSpace::Function,
+                                    index: 5,
+                                    count: 0
+                                }
+                            ),
                             ..
                         }
                     )

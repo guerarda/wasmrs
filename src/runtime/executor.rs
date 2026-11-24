@@ -1177,58 +1177,6 @@ mod tests {
     use crate::{GlobalType, MutabilityFlag, ValType};
 
     #[test]
-    fn test_memory_size() -> anyhow::Result<()> {
-        let wat = r#"
-            (module
-                (memory 1)
-                (func (export "size") (result i32) memory.size))
-        "#;
-        let bytes = wat::parse_str(wat)?;
-
-        let mut runtime = Runtime::default();
-        let mh = runtime.load_module(&bytes)?;
-
-        let r = runtime.invoke(mh, "size", &[])?;
-        assert!(matches!(r.as_slice(), [Value::I32(1)]));
-        assert_eq!(runtime.memory_pages(0), 1);
-
-        Ok(())
-    }
-
-    #[test]
-    fn test_memory_grow() -> anyhow::Result<()> {
-        let wat = r#"
-            (module
-                (memory 1)
-                (func (export "grow") (param i32) (result i32)
-                    local.get 0
-                    memory.grow)
-                (func (export "size") (result i32) memory.size))
-        "#;
-        let bytes = wat::parse_str(wat)?;
-
-        let mut runtime = Runtime::default();
-        let mh = runtime.load_module(&bytes)?;
-
-        // Initial size is 1 page
-        let r = runtime.invoke(mh, "size", &[])?;
-        assert!(matches!(r.as_slice(), [Value::I32(1)]));
-        assert_eq!(runtime.memory_pages(0), 1);
-
-        // Grow by 2 pages, returns old size (1)
-        let r = runtime.invoke(mh, "grow", &[Value::I32(2)])?;
-        assert!(matches!(r.as_slice(), [Value::I32(1)]));
-        assert_eq!(runtime.memory_pages(0), 3);
-        assert_eq!(runtime.memory_data(0).len(), 3 * 65536);
-
-        // New size is 3 pages
-        let r = runtime.invoke(mh, "size", &[])?;
-        assert!(matches!(r.as_slice(), [Value::I32(3)]));
-
-        Ok(())
-    }
-
-    #[test]
     fn test_i32_store_load() -> anyhow::Result<()> {
         let wat = r#"
             (module
@@ -1515,6 +1463,58 @@ mod tests {
             matches!(r.as_slice(), [Value::I32(-1)]),
             "expected -1 after set, got {r:?}",
         );
+
+        Ok(())
+    }
+
+    #[test]
+    fn test_memory_size() -> anyhow::Result<()> {
+        let wat = r#"
+            (module
+                (memory 1)
+                (func (export "size") (result i32) memory.size))
+        "#;
+        let bytes = wat::parse_str(wat)?;
+
+        let mut runtime = Runtime::default();
+        let mh = runtime.load_module(&bytes)?;
+
+        let r = runtime.invoke(mh, "size", &[])?;
+        assert!(matches!(r.as_slice(), [Value::I32(1)]));
+        assert_eq!(runtime.memory_pages(0), 1);
+
+        Ok(())
+    }
+
+    #[test]
+    fn test_memory_grow() -> anyhow::Result<()> {
+        let wat = r#"
+            (module
+                (memory 1)
+                (func (export "grow") (param i32) (result i32)
+                    local.get 0
+                    memory.grow)
+                (func (export "size") (result i32) memory.size))
+        "#;
+        let bytes = wat::parse_str(wat)?;
+
+        let mut runtime = Runtime::default();
+        let mh = runtime.load_module(&bytes)?;
+
+        // Initial size is 1 page
+        let r = runtime.invoke(mh, "size", &[])?;
+        assert!(matches!(r.as_slice(), [Value::I32(1)]));
+        assert_eq!(runtime.memory_pages(0), 1);
+
+        // Grow by 2 pages, returns old size (1)
+        let r = runtime.invoke(mh, "grow", &[Value::I32(2)])?;
+        assert!(matches!(r.as_slice(), [Value::I32(1)]));
+        assert_eq!(runtime.memory_pages(0), 3);
+        assert_eq!(runtime.memory_data(0).len(), 3 * 65536);
+
+        // New size is 3 pages
+        let r = runtime.invoke(mh, "size", &[])?;
+        assert!(matches!(r.as_slice(), [Value::I32(3)]));
 
         Ok(())
     }

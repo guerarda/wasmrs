@@ -4,7 +4,8 @@ use crate::binary::module::Module;
 use crate::binary::sections::import::ImportDesc;
 use crate::binary::types::ConstExpression;
 use crate::instructions::Instruction;
-use crate::validation::{IndexValidationError, ValidationErrorKind, ValueType};
+use crate::validation::instructions::InstructionValidationError;
+use crate::validation::{IndexValidationError, ValueType};
 use crate::{MutabilityFlag, RefType};
 
 /// Validates that `expr` is constant and evaluates to the expected type. Also
@@ -104,7 +105,7 @@ pub enum ConstExpressionValidationError {
     Instruction {
         index: usize,
         name: &'static str,
-        source: ValidationErrorKind,
+        source: InstructionValidationError,
     },
     ResultTypeMismatch {
         expected: Vec<ValueType>,

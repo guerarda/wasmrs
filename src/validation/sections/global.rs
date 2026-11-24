@@ -51,9 +51,8 @@ impl fmt::Display for GlobalValidationError {
 mod tests {
     use super::*;
     use crate::binary::module::decode_bytes;
-    use crate::validation::{
-        IndexSpace, IndexValidationError, ValidationErrorKind, validate_module,
-    };
+    use crate::validation::instructions::InstructionValidationError;
+    use crate::validation::{IndexSpace, IndexValidationError, validate_module};
 
     #[test]
     fn test_global_ref_func_out_of_bounds() -> anyhow::Result<()> {
@@ -73,11 +72,13 @@ mod tests {
                         ConstExpressionValidationError::Instruction {
                             index: _,
                             name: _,
-                            source: ValidationErrorKind::InvalidIndex(IndexValidationError {
-                                space: IndexSpace::Function,
-                                index: 5,
-                                count: 0
-                            })
+                            source: InstructionValidationError::InvalidIndex(
+                                IndexValidationError {
+                                    space: IndexSpace::Function,
+                                    index: 5,
+                                    count: 0
+                                }
+                            )
                         }
                     )
                 })
@@ -210,11 +211,13 @@ mod tests {
                     source: GlobalValidationError::InvalidConstExpression(
                         ConstExpressionValidationError::Instruction {
                             index: 0,
-                            source: ValidationErrorKind::InvalidIndex(IndexValidationError {
-                                space: IndexSpace::Global,
-                                index: 0,
-                                count: 0
-                            }),
+                            source: InstructionValidationError::InvalidIndex(
+                                IndexValidationError {
+                                    space: IndexSpace::Global,
+                                    index: 0,
+                                    count: 0
+                                }
+                            ),
                             ..
                         }
                     )

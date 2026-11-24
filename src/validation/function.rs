@@ -6,9 +6,8 @@ use crate::binary::sections::element::ElementSegmentItems;
 use crate::binary::sections::export::ExportDesc;
 use crate::binary::types::{FuncIndex, FuncType};
 use crate::instructions::Instruction;
-use crate::validation::{
-    IndexValidationError, ValidationError, ValidationErrorKind, Validator, ValueType,
-};
+use crate::validation::instructions::InstructionValidationError;
+use crate::validation::{IndexValidationError, ValidationError, Validator, ValueType};
 
 // Gather the indeices that have been declared for reference
 fn collect_declared_function_refs(module: &Module) -> Vec<FuncIndex> {
@@ -75,7 +74,7 @@ pub(crate) fn validate(module: &Module) -> result::Result<(), ValidationError> {
     let codesec = module.codes.as_deref().unwrap_or(&[]);
 
     if funcsec.len() != codesec.len() {
-        return Err(ValidationErrorKind::function_code_mismatch().into());
+        return Err(ValidationError::FunctionCodeMismatch);
     }
 
     let declared_refs = collect_declared_function_refs(module);
@@ -109,7 +108,7 @@ pub enum FunctionValidationError {
     Instruction {
         index: usize,
         name: &'static str,
-        kind: ValidationErrorKind,
+        kind: InstructionValidationError,
     },
     UnknownType(IndexValidationError),
 }
