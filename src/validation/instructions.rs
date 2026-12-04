@@ -1,3 +1,4 @@
+use std::collections::HashSet;
 use std::{error, fmt, result};
 
 use crate::binary::module::Module;
@@ -173,7 +174,7 @@ impl Validator {
         functype: &FuncType,
         entry: &CodeEntry,
         module: &Module,
-        declared_refs: &[FuncIndex],
+        declared_refs: &HashSet<FuncIndex>,
     ) -> result::Result<(), InstructionValidationError> {
         match instruction {
             Instruction::Unreachable => self.unreachable(),

@@ -9,7 +9,7 @@ use crate::instructions::{Instruction, InstructionError, decode_instruction};
 macro_rules! index_type {
     ($(#[$meta:meta])* $name:ident) => {
         $(#[$meta])*
-        #[derive(Debug, Clone, Copy, PartialEq, Eq)]
+        #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
         pub struct $name(pub u32);
 
         impl $name {

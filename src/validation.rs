@@ -1,3 +1,4 @@
+use std::collections::HashSet;
 use std::{error, fmt, result};
 
 use sections::global::GlobalValidationError;
@@ -6,6 +7,9 @@ use sections::memory::MemoryValidationError;
 use sections::table::TableValidationError;
 
 use crate::binary::module::Module;
+use crate::binary::sections::data::DataSegment;
+use crate::binary::sections::element::{ElementSegment, ElementSegmentItems};
+use crate::binary::sections::export::ExportDesc;
 use crate::binary::sections::global::GlobalType;
 use crate::binary::sections::import::ImportDesc;
 use crate::binary::sections::memory::MemType;
@@ -97,6 +101,108 @@ impl fmt::Display for ValueType {
             Self::Unknown => write!(f, "unknown"),
         }
     }
+}
+
+/// Validation Context
+struct Context<'a> {
+    /// Type section
+    types: &'a [FuncType],
+
+    /// Index spaces, imports first then this module
+    funcs: Vec<TypeIndex>,
+    tables: Vec<&'a TableType>,
+    mems: Vec<&'a MemType>,
+    globals: Vec<&'a GlobalType>,
+
+    /// Sections without imports
+    elements: &'a [ElementSegment],
+    datas: &'a [DataSegment],
+    start: Option<FuncIndex>,
+
+    /// Indices taht have been declared for target by ref.func
+    refs: HashSet<FuncIndex>,
+
+    /// Number of imported entries
+    imported_globals: usize,
+    imported_funcs: usize,
+}
+
+impl<'a> Context<'a> {
+    fn new(module: &'a Module) -> Self {
+        let imports = module.imports.as_deref().unwrap_or(&[]);
+
+        let mut funcs = vec![];
+        let mut tables = vec![];
+        let mut mems = vec![];
+        let mut globals = vec![];
+
+        for import in imports {
+            match &import.desc {
+                ImportDesc::Func(idx) => funcs.push(*idx),
+                ImportDesc::Table(tt) => tables.push(tt),
+                ImportDesc::Mem(mt) => mems.push(mt),
+                ImportDesc::Global(gt) => globals.push(gt),
+            }
+        }
+        funcs.extend(module.functions.iter().flatten());
+        tables.extend(module.tables.iter().flatten().map(|t| &t.tabletype));
+        mems.extend(module.memories.iter().flatten());
+        globals.extend(module.globals.iter().flatten().map(|g| &g.gt));
+
+        let imported_funcs = funcs.len();
+        let imported_globals = globals.len();
+
+        Self {
+            types: module.types.as_deref().unwrap_or(&[]),
+            funcs,
+            tables,
+            mems,
+            globals,
+            elements: module.elements.as_deref().unwrap_or(&[]),
+            datas: module.data.as_deref().unwrap_or(&[]),
+            start: module.start.map(|s| s.0),
+            refs: collect_declared_function_refs(module),
+            imported_globals,
+            imported_funcs,
+        }
+    }
+}
+
+// Gather the indeices that have been declared for reference
+fn collect_declared_function_refs(module: &Module) -> HashSet<FuncIndex> {
+    // Scan exports, element segments and global, table initializers
+    let mut refs: HashSet<FuncIndex> = Default::default();
+
+    if let Some(ref exportsec) = module.exports {
+        for e in exportsec {
+            if let ExportDesc::Func(idx) = e.desc {
+                refs.insert(idx);
+            }
+        }
+    }
+    if let Some(ref elemsec) = module.elements {
+        for e in elemsec {
+            match &e.items {
+                ElementSegmentItems::Functions(items) => refs.extend(items.iter().copied()),
+                ElementSegmentItems::Expressions(_, exprs) => {
+                    refs.extend(exprs.iter().flat_map(|expr| expr.function_refs()))
+                }
+            }
+        }
+    }
+    if let Some(ref tablesec) = module.tables {
+        refs.extend(
+            tablesec
+                .iter()
+                .filter_map(|t| t.expr.as_ref())
+                .flat_map(|expr| expr.function_refs()),
+        );
+    }
+    if let Some(ref globalsec) = module.globals {
+        refs.extend(globalsec.iter().flat_map(|g| g.body.function_refs()));
+    }
+
+    refs
 }
 
 #[derive(Debug)]

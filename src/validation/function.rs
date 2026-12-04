@@ -1,50 +1,12 @@
+use std::collections::HashSet;
 use std::{error, fmt, result};
 
 use crate::binary::module::Module;
 use crate::binary::sections::code::CodeEntry;
-use crate::binary::sections::element::ElementSegmentItems;
-use crate::binary::sections::export::ExportDesc;
 use crate::binary::types::{FuncIndex, FuncType};
 use crate::instructions::Instruction;
 use crate::validation::instructions::InstructionValidationError;
-use crate::validation::{IndexValidationError, ValidationError, Validator, ValueType};
-
-// Gather the indeices that have been declared for reference
-fn collect_declared_function_refs(module: &Module) -> Vec<FuncIndex> {
-    // Scan exports, element segments and global, table initializers
-    let mut refs = vec![];
-
-    if let Some(ref exportsec) = module.exports {
-        for e in exportsec {
-            if let ExportDesc::Func(idx) = e.desc {
-                refs.push(idx);
-            }
-        }
-    }
-    if let Some(ref elemsec) = module.elements {
-        for e in elemsec {
-            match &e.items {
-                ElementSegmentItems::Functions(items) => refs.extend(items.iter().copied()),
-                ElementSegmentItems::Expressions(_, exprs) => {
-                    refs.extend(exprs.iter().flat_map(|expr| expr.function_refs()))
-                }
-            }
-        }
-    }
-    if let Some(ref tablesec) = module.tables {
-        refs.extend(
-            tablesec
-                .iter()
-                .filter_map(|t| t.expr.as_ref())
-                .flat_map(|expr| expr.function_refs()),
-        );
-    }
-    if let Some(ref globalsec) = module.globals {
-        refs.extend(globalsec.iter().flat_map(|g| g.body.function_refs()));
-    }
-
-    refs
-}
+use crate::validation::{self, IndexValidationError, ValidationError, Validator, ValueType};
 
 impl Validator {
     fn validate_function(
@@ -52,7 +14,7 @@ impl Validator {
         functype: &FuncType,
         entry: &CodeEntry,
         module: &Module,
-        declared_refs: &[FuncIndex],
+        declared_refs: &HashSet<FuncIndex>,
     ) -> result::Result<(), FunctionValidationError> {
         let end_types: Vec<ValueType> = functype.results.iter().map(ValueType::from).collect();
         self.push_ctrl(Instruction::Call(FuncIndex(0)), vec![], end_types);
@@ -77,7 +39,7 @@ pub(crate) fn validate(module: &Module) -> result::Result<(), ValidationError> {
         return Err(ValidationError::FunctionCodeMismatch);
     }
 
-    let declared_refs = collect_declared_function_refs(module);
+    let declared_refs = validation::collect_declared_function_refs(module);
 
     for (index, (type_idx, entry)) in funcsec.iter().zip(codesec).enumerate() {
         let functype = module

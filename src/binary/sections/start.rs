@@ -5,7 +5,7 @@ use crate::binary::sections::{SectionError, SectionErrorKind, SectionInfo};
 use crate::binary::types::FuncIndex;
 
 /// Start Section
-#[derive(Debug)]
+#[derive(Debug, Copy, Clone)]
 pub struct StartSection(pub FuncIndex);
 
 pub fn decode_start_section(
