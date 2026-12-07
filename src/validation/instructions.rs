@@ -1,15 +1,12 @@
-use std::collections::HashSet;
 use std::{error, fmt, result};
 
 use crate::binary::module::Module;
 use crate::binary::sections::code::{CodeEntry, FuncLocal};
 use crate::binary::sections::element::ElementSegmentItems;
 use crate::binary::sections::global::MutabilityFlag;
-use crate::binary::types::{
-    BlockType, FuncIndex, FuncType, LabelIndex, MemArg, MemIndex, RefType, ValType,
-};
+use crate::binary::types::{BlockType, FuncType, LabelIndex, MemArg, MemIndex, RefType, ValType};
 use crate::instructions::Instruction;
-use crate::validation::{CtrlFrame, IndexValidationError, Validator, ValueType};
+use crate::validation::{Context, CtrlFrame, IndexValidationError, Validator, ValueType};
 
 /// Converts a Block Type into a ([t1*], [t2*])
 fn block_type(
@@ -131,13 +128,13 @@ impl Validator {
 
     fn validate_mem_load(
         &mut self,
-        module: &Module,
+        ctx: &Context,
         memarg: &MemArg,
         byte_size: u32,
         valuetype: ValType,
     ) -> result::Result<(), InstructionValidationError> {
         // mems[0] is defined in the context
-        let _ = Self::mem_type_at(module, MemIndex::ZERO)?;
+        ctx.mem_at(MemIndex::ZERO)?;
 
         // alignment not larger than bit width
         Self::validate_mem_alignment(memarg, byte_size)?;
@@ -150,13 +147,13 @@ impl Validator {
 
     fn validate_mem_store(
         &mut self,
-        module: &Module,
+        ctx: &Context,
         memarg: &MemArg,
         byte_size: u32,
         valuetype: ValType,
     ) -> result::Result<(), InstructionValidationError> {
         // mems[0] is defined in the context
-        let _ = Self::mem_type_at(module, MemIndex::ZERO)?;
+        ctx.mem_at(MemIndex::ZERO)?;
 
         // alignment not larger than bit width
         Self::validate_mem_alignment(memarg, byte_size)?;
@@ -173,7 +170,7 @@ impl Validator {
         functype: &FuncType,
         entry: &CodeEntry,
         module: &Module,
-        declared_refs: &HashSet<FuncIndex>,
+        ctx: &Context,
     ) -> result::Result<(), InstructionValidationError> {
         match instruction {
             Instruction::Unreachable => self.unreachable(),
@@ -390,69 +387,69 @@ impl Validator {
                 self.pop_val_expect(ValueType::I32)?;
             }
             Instruction::I32Load(memarg) => {
-                self.validate_mem_load(module, memarg, 4, ValType::I32)?;
+                self.validate_mem_load(ctx, memarg, 4, ValType::I32)?;
             }
             Instruction::I64Load(memarg) => {
-                self.validate_mem_load(module, memarg, 8, ValType::I64)?;
+                self.validate_mem_load(ctx, memarg, 8, ValType::I64)?;
             }
             Instruction::F32Load(memarg) => {
-                self.validate_mem_load(module, memarg, 4, ValType::F32)?;
+                self.validate_mem_load(ctx, memarg, 4, ValType::F32)?;
             }
             Instruction::F64Load(memarg) => {
-                self.validate_mem_load(module, memarg, 8, ValType::F64)?;
+                self.validate_mem_load(ctx, memarg, 8, ValType::F64)?;
             }
             Instruction::I32Load8S(memarg) | Instruction::I32Load8U(memarg) => {
-                self.validate_mem_load(module, memarg, 1, ValType::I32)?;
+                self.validate_mem_load(ctx, memarg, 1, ValType::I32)?;
             }
             Instruction::I32Load16S(memarg) | Instruction::I32Load16U(memarg) => {
-                self.validate_mem_load(module, memarg, 2, ValType::I32)?;
+                self.validate_mem_load(ctx, memarg, 2, ValType::I32)?;
             }
             Instruction::I64Load8S(memarg) | Instruction::I64Load8U(memarg) => {
-                self.validate_mem_load(module, memarg, 1, ValType::I64)?;
+                self.validate_mem_load(ctx, memarg, 1, ValType::I64)?;
             }
             Instruction::I64Load16S(memarg) | Instruction::I64Load16U(memarg) => {
-                self.validate_mem_load(module, memarg, 2, ValType::I64)?;
+                self.validate_mem_load(ctx, memarg, 2, ValType::I64)?;
             }
             Instruction::I64Load32S(memarg) | Instruction::I64Load32U(memarg) => {
-                self.validate_mem_load(module, memarg, 4, ValType::I64)?;
+                self.validate_mem_load(ctx, memarg, 4, ValType::I64)?;
             }
             Instruction::I32Store(memarg) => {
-                self.validate_mem_store(module, memarg, 4, ValType::I32)?;
+                self.validate_mem_store(ctx, memarg, 4, ValType::I32)?;
             }
             Instruction::I64Store(memarg) => {
-                self.validate_mem_store(module, memarg, 8, ValType::I64)?;
+                self.validate_mem_store(ctx, memarg, 8, ValType::I64)?;
             }
             Instruction::F32Store(memarg) => {
-                self.validate_mem_store(module, memarg, 4, ValType::F32)?;
+                self.validate_mem_store(ctx, memarg, 4, ValType::F32)?;
             }
             Instruction::F64Store(memarg) => {
-                self.validate_mem_store(module, memarg, 8, ValType::F64)?;
+                self.validate_mem_store(ctx, memarg, 8, ValType::F64)?;
             }
             Instruction::I32Store8(memarg) => {
-                self.validate_mem_store(module, memarg, 1, ValType::I32)?;
+                self.validate_mem_store(ctx, memarg, 1, ValType::I32)?;
             }
             Instruction::I32Store16(memarg) => {
-                self.validate_mem_store(module, memarg, 2, ValType::I32)?;
+                self.validate_mem_store(ctx, memarg, 2, ValType::I32)?;
             }
             Instruction::I64Store8(memarg) => {
-                self.validate_mem_store(module, memarg, 1, ValType::I64)?;
+                self.validate_mem_store(ctx, memarg, 1, ValType::I64)?;
             }
             Instruction::I64Store16(memarg) => {
-                self.validate_mem_store(module, memarg, 2, ValType::I64)?;
+                self.validate_mem_store(ctx, memarg, 2, ValType::I64)?;
             }
             Instruction::I64Store32(memarg) => {
-                self.validate_mem_store(module, memarg, 4, ValType::I64)?;
+                self.validate_mem_store(ctx, memarg, 4, ValType::I64)?;
             }
             Instruction::MemorySize(idx) => {
                 // mems[0] is defined in the context
-                let _ = Self::mem_type_at(module, *idx)?;
+                ctx.mem_at(*idx)?;
 
                 // [] -> [i32]
                 self.push_val(ValueType::I32);
             }
             Instruction::MemoryGrow(idx) => {
                 // mems[0] is defined in the context
-                let _ = Self::mem_type_at(module, *idx)?;
+                ctx.mem_at(*idx)?;
 
                 // [i32] -> [i32]
                 self.pop_val_expect(ValueType::I32)?;
@@ -638,7 +635,7 @@ impl Validator {
                 }
                 // Check that the function index has been declared for use
                 // as reference.
-                if !declared_refs.contains(idx) {
+                if !ctx.refs.contains(idx) {
                     return Err(InstructionValidationError::undeclared_function_reference());
                 }
 
@@ -664,7 +661,7 @@ impl Validator {
                 self.pop_val_expect(ValueType::I32)?;
 
                 // memory exists
-                Self::mem_type_at(module, *memidx)?;
+                ctx.mem_at(*memidx)?;
 
                 // data exists
                 if dataidx.as_usize() >= module.data.len() {
@@ -683,8 +680,8 @@ impl Validator {
                 self.pop_val_expect(ValueType::I32)?;
 
                 // mems exist
-                Self::mem_type_at(module, *dstidx)?;
-                Self::mem_type_at(module, *srcidx)?;
+                ctx.mem_at(*dstidx)?;
+                ctx.mem_at(*srcidx)?;
             }
             Instruction::MemoryFill(memidx) => {
                 // [at i32 at] -> []
@@ -693,7 +690,7 @@ impl Validator {
                 self.pop_val_expect(ValueType::I32)?;
 
                 // mem exist
-                Self::mem_type_at(module, *memidx)?;
+                ctx.mem_at(*memidx)?;
             }
             Instruction::TableInit((elemidx, tableidx)) => {
                 // [at, i32, i32] -> []

@@ -517,22 +517,6 @@ impl Validator {
             .ok_or_else(|| IndexValidationError::global(idx, module.global_count()))
     }
 
-    fn mem_type_at(
-        module: &Module,
-        mem_idx: MemIndex,
-    ) -> result::Result<&MemType, IndexValidationError> {
-        let imported = module.imports.iter().filter_map(|i| match &i.desc {
-            ImportDesc::Mem(mem_type) => Some(mem_type),
-            _ => None,
-        });
-        let defined = module.memories.iter();
-
-        imported
-            .chain(defined)
-            .nth(mem_idx.0 as usize)
-            .ok_or_else(|| IndexValidationError::memory(mem_idx, module.memory_count()))
-    }
-
     fn validate_memory_limit(memtype: &MemType) -> result::Result<(), LimitValidationError> {
         let l = &memtype.0;
         if l.min > MAX_WASM_32BIT_MEMORY_PAGES {

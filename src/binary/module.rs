@@ -12,21 +12,6 @@ use super::sections::{
     decode_section, decode_start_section,
 };
 
-macro_rules! impl_count_kind {
-    ($name: ident, $variant: ident, $field: ident) => {
-        pub(crate) fn $name(&self) -> usize {
-            let imported = self
-                .imports
-                .iter()
-                .filter(|i| matches!(i.desc, ImportDesc::$variant(_)))
-                .count();
-
-            let local = self.$field.as_ref().map_or(0, |f| f.len());
-            imported + local
-        }
-    };
-}
-
 macro_rules! impl_import_count_kind {
     ($name: ident, $variant: ident, $field: ident) => {
         pub(crate) fn $name(&self) -> usize {

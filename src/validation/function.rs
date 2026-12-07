@@ -1,4 +1,3 @@
-use std::collections::HashSet;
 use std::{error, fmt, result};
 
 use crate::binary::module::Module;
@@ -14,13 +13,13 @@ impl Validator {
         functype: &FuncType,
         entry: &CodeEntry,
         module: &Module,
-        declared_refs: &HashSet<FuncIndex>,
+        ctx: &Context,
     ) -> result::Result<(), FunctionValidationError> {
         let end_types: Vec<ValueType> = functype.results.iter().map(ValueType::from).collect();
         self.push_ctrl(Instruction::Call(FuncIndex(0)), vec![], end_types);
 
         for (idx, inst) in entry.body.iter().enumerate() {
-            self.validate_instruction(inst, functype, entry, module, declared_refs)
+            self.validate_instruction(inst, functype, entry, module, ctx)
                 .map_err(|e| FunctionValidationError::Instruction {
                     index: idx,
                     name: inst.name(),
@@ -45,7 +44,7 @@ pub(crate) fn validate(ctx: &Context, module: &Module) -> result::Result<(), Val
             })?;
 
         Validator::default()
-            .validate_function(functype, entry, module, &ctx.refs)
+            .validate_function(functype, entry, module, &ctx)
             .map_err(|e| ValidationError::Function {
                 index: index + ctx.imported_funcs_count,
                 source: e,
