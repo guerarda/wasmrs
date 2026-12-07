@@ -9,11 +9,7 @@ use crate::validation::{Context, ValidationError, ValueType};
 /// For each global:
 /// - The global's expression is constant and its type matches the global's type
 pub(crate) fn validate(ctx: &Context, module: &Module) -> result::Result<(), ValidationError> {
-    let Some(ref globalsec) = module.globals else {
-        return Ok(());
-    };
-
-    for (idx, global) in globalsec.iter().enumerate() {
+    for (idx, global) in module.globals.iter().enumerate() {
         const_expr::validate(ctx, &global.body, &[ValueType::from(global.gt.type_)]).map_err(
             |e| ValidationError::Global {
                 index: ctx.imported_globals_count + idx,

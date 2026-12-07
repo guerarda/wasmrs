@@ -138,7 +138,7 @@ pub struct Module {
     pub(crate) functions: Option<FunctionSection>,
     pub(crate) tables: TableSection,
     pub(crate) memories: MemorySection,
-    pub(crate) globals: Option<GlobalSection>,
+    pub(crate) globals: GlobalSection,
     pub(crate) exports: ExportSection,
     pub(crate) elements: Option<ElementSection>,
     pub(crate) start: Option<StartSection>,
@@ -149,22 +149,30 @@ pub struct Module {
 
 impl Module {
     impl_count_kind!(func_count, Func, functions);
-    impl_count_kind!(global_count, Global, globals);
 
+    #[deprecated]
     pub fn memory_count(&self) -> usize {
         self.memories.len()
     }
 
+    #[deprecated]
     pub fn type_count(&self) -> usize {
         self.types.as_ref().map_or(0, |types| types.len())
     }
 
+    #[deprecated]
     pub fn data_count(&self) -> usize {
         self.data.len()
     }
 
+    #[deprecated]
     pub fn table_count(&self) -> usize {
         self.tables.len()
+    }
+
+    #[deprecated]
+    pub fn global_count(&self) -> usize {
+        self.globals.len()
     }
 
     impl_import_count_kind!(imported_func_count, Func, functions);
@@ -307,8 +315,7 @@ pub fn decode_bytes(bytes: Vec<u8>) -> result::Result<Module, MalformedError> {
                 m.memories = decode_section(&mut reader, *item).map_err(MalformedError::Section)?;
             }
             SectionId::Global => {
-                m.globals =
-                    Some(decode_section(&mut reader, *item).map_err(MalformedError::Section)?);
+                m.globals = decode_section(&mut reader, *item).map_err(MalformedError::Section)?;
             }
             SectionId::Export => {
                 m.exports = decode_section(&mut reader, *item).map_err(MalformedError::Section)?;
@@ -526,8 +533,7 @@ mod tests {
         .concat();
 
         let m = decode_bytes(bytes)?;
-        assert!(m.tables.is_some());
-        assert_eq!(m.tables.unwrap().len(), 1);
+        assert_eq!(m.tables.len(), 1);
 
         // Extern Ref, Limit Min Max
         let bytes = [
@@ -538,8 +544,7 @@ mod tests {
         .concat();
 
         let m = decode_bytes(bytes)?;
-        assert!(m.tables.is_some());
-        assert_eq!(m.tables.unwrap().len(), 1);
+        assert_eq!(m.tables.len(), 1);
 
         Ok(())
     }
@@ -597,8 +602,7 @@ mod tests {
         ]
         .concat();
         let m = decode_bytes(bytes)?;
-        assert!(m.globals.is_some());
-        assert_eq!(m.globals.unwrap().len(), 1);
+        assert_eq!(m.globals.len(), 1);
 
         Ok(())
     }

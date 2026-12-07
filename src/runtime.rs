@@ -172,16 +172,13 @@ impl Runtime {
         mi.types = module.types.clone().unwrap_or_default();
 
         // Init Globals
-        if let Some(globalsec) = &module.globals {
-            for g in globalsec {
-                let val = Self::eval_expression(&self.store, &mi, &g.body)?;
-                let a = self.store.globals.alloc(g.gt.clone(), val);
-                mi.globals.push(a);
-            }
-        };
+        for g in &module.globals {
+            let val = Self::eval_expression(&self.store, &mi, &g.body)?;
+            let a = self.store.globals.alloc(g.gt.clone(), val);
+            mi.globals.push(a);
+        }
 
         // Init Tables
-
         for table in &module.tables {
             let init = match &table.expr {
                 Some(expr) => Self::eval_expression(&self.store, &mi, expr).and_then(|e| {

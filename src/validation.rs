@@ -146,7 +146,7 @@ impl<'a> Context<'a> {
         funcs.extend(module.functions.iter().flatten());
         tables.extend(module.tables.iter().map(|t| &t.tabletype));
         mems.extend(module.memories.iter());
-        globals.extend(module.globals.iter().flatten().map(|g| &g.gt));
+        globals.extend(module.globals.iter().map(|g| &g.gt));
 
         Self {
             types: module.types.as_deref().unwrap_or_default(),
@@ -238,10 +238,7 @@ fn collect_declared_function_refs(module: &Module) -> HashSet<FuncIndex> {
             .filter_map(|t| t.expr.as_ref())
             .flat_map(|expr| expr.function_refs()),
     );
-
-    if let Some(ref globalsec) = module.globals {
-        refs.extend(globalsec.iter().flat_map(|g| g.body.function_refs()));
-    }
+    refs.extend(module.globals.iter().flat_map(|g| g.body.function_refs()));
 
     refs
 }
@@ -515,7 +512,7 @@ impl Validator {
             _ => None,
         });
 
-        let defined = module.globals.iter().flatten().map(|g| &g.gt);
+        let defined = module.globals.iter().map(|g| &g.gt);
 
         imported
             .chain(defined)
