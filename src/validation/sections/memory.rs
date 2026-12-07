@@ -8,11 +8,7 @@ use crate::validation::{Context, LimitValidationError, ValidationError, Validato
 /// - At most, one memory is defined. Imported memories count
 /// - Each memory's limit is valid
 pub(crate) fn validate(ctx: &Context, module: &Module) -> result::Result<(), ValidationError> {
-    let Some(ref memsec) = module.memories else {
-        return Ok(());
-    };
-
-    for (index, mem) in memsec.iter().enumerate() {
+    for (index, mem) in module.memories.iter().enumerate() {
         Validator::validate_memory_limit(mem).map_err(|e| ValidationError::Memory {
             index: index + ctx.imported_mems_count,
             source: MemoryValidationError::InvalidLimit(e),

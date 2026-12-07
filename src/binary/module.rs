@@ -137,7 +137,7 @@ pub struct Module {
     pub(crate) imports: Option<ImportSection>,
     pub(crate) functions: Option<FunctionSection>,
     pub(crate) tables: Option<TableSection>,
-    pub(crate) memories: Option<MemorySection>,
+    pub(crate) memories: MemorySection,
     pub(crate) globals: Option<GlobalSection>,
     pub(crate) exports: ExportSection,
     pub(crate) elements: Option<ElementSection>,
@@ -149,9 +149,12 @@ pub struct Module {
 
 impl Module {
     impl_count_kind!(func_count, Func, functions);
-    impl_count_kind!(memory_count, Mem, memories);
     impl_count_kind!(table_count, Table, tables);
     impl_count_kind!(global_count, Global, globals);
+
+    pub fn memory_count(&self) -> usize {
+        self.memories.len()
+    }
 
     pub fn type_count(&self) -> usize {
         self.types.as_ref().map_or(0, |types| types.len())
@@ -173,7 +176,7 @@ impl Module {
             imports: None,
             functions: None,
             tables: None,
-            memories: None,
+            memories: vec![],
             globals: None,
             exports: vec![],
             elements: None,
@@ -314,8 +317,7 @@ pub fn decode_bytes(bytes: Vec<u8>) -> result::Result<Module, MalformedError> {
                     Some(decode_section(&mut reader, *item).map_err(MalformedError::Section)?);
             }
             SectionId::Memory => {
-                m.memories =
-                    Some(decode_section(&mut reader, *item).map_err(MalformedError::Section)?);
+                m.memories = decode_section(&mut reader, *item).map_err(MalformedError::Section)?;
             }
             SectionId::Global => {
                 m.globals =
@@ -570,8 +572,8 @@ mod tests {
         .concat();
 
         let m = decode_bytes(bytes)?;
-        assert!(m.memories.is_some());
-        assert_eq!(m.memories.unwrap().len(), 1);
+        assert!(!m.memories.is_empty());
+        assert_eq!(m.memories.len(), 1);
 
         // One MemType, Min Max
         let bytes = [
@@ -582,8 +584,8 @@ mod tests {
         .concat();
 
         let m = decode_bytes(bytes)?;
-        assert!(m.memories.is_some());
-        assert_eq!(m.memories.unwrap().len(), 1);
+        assert!(!m.memories.is_empty());
+        assert_eq!(m.memories.len(), 1);
 
         Ok(())
     }

@@ -240,13 +240,12 @@ impl Runtime {
         };
 
         // Allocate memories
-        if let Some(memsec) = &module.memories {
-            assert!(memsec.len() <= 1);
 
-            if let Some(memtype) = memsec.first() {
-                let a = self.store.memories.alloc(memtype);
-                mi.mems.push(a);
-            }
+        assert!(module.memories.len() <= 1);
+
+        if let Some(memtype) = module.memories.first() {
+            let a = self.store.memories.alloc(memtype);
+            mi.mems.push(a);
         }
 
         // Allocate exports

@@ -147,7 +147,7 @@ impl<'a> Context<'a> {
 
         funcs.extend(module.functions.iter().flatten());
         tables.extend(module.tables.iter().flatten().map(|t| &t.tabletype));
-        mems.extend(module.memories.iter().flatten());
+        mems.extend(module.memories.iter());
         globals.extend(module.globals.iter().flatten().map(|g| &g.gt));
 
         Self {
@@ -548,7 +548,7 @@ impl Validator {
                 ImportDesc::Mem(mem_type) => Some(mem_type),
                 _ => None,
             });
-        let defined = module.memories.iter().flatten();
+        let defined = module.memories.iter();
 
         imported
             .chain(defined)
