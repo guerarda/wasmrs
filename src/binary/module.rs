@@ -127,7 +127,7 @@ use std::collections::HashMap;
 const WASM_MAGIC: [u8; 4] = *b"\0asm";
 const WASM_VERSION: [u8; 4] = [0x01, 0x00, 0x00, 0x00];
 
-#[derive(Debug)]
+#[derive(Debug, Default)]
 pub struct Module {
     bytes: Vec<u8>,
     sections: Vec<SectionInfo>,
@@ -169,21 +169,7 @@ impl Module {
     fn from_bytes(bytes: Vec<u8>) -> Self {
         Module {
             bytes,
-            sections: Vec::new(),
-
-            customs: vec![],
-            types: None,
-            imports: None,
-            functions: None,
-            tables: None,
-            memories: vec![],
-            globals: None,
-            exports: vec![],
-            elements: None,
-            start: None,
-            data_count: None,
-            codes: None,
-            data: None,
+            ..Default::default()
         }
     }
 }
