@@ -480,24 +480,6 @@ impl Validator {
         Self::type_at(module, type_idx)
     }
 
-    /// Returns the table type at the given index
-    // TODO cache the function index array with imports at the module level
-    fn table_type_at(
-        module: &Module,
-        idx: TableIndex,
-    ) -> result::Result<&TableType, IndexValidationError> {
-        let imported = module.imports.iter().filter_map(|i| match &i.desc {
-            ImportDesc::Table(table_type) => Some(table_type),
-            _ => None,
-        });
-        let defined = module.tables.iter().map(|t| &t.tabletype);
-
-        imported
-            .chain(defined)
-            .nth(idx.as_usize())
-            .ok_or_else(|| IndexValidationError::table(idx, module.table_count()))
-    }
-
     /// Returns the global type at the given index
     // TODO cache the function index array with imports at the module level
     fn global_type_at(

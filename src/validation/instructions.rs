@@ -288,7 +288,7 @@ impl Validator {
             }
             Instruction::CallIndirect((type_idx, table_idx)) => {
                 // [t1* i32] -> [t2*]
-                let table_type = Self::table_type_at(module, *table_idx)?;
+                let table_type = ctx.table_at(*table_idx)?;
                 if !matches!(table_type.elemtype, RefType::Func) {
                     return Err(InstructionValidationError::table_type_mismatch());
                 }
@@ -377,12 +377,12 @@ impl Validator {
             Instruction::TableGet(idx) => {
                 // [at] -> [t]
                 self.pop_val_expect(ValueType::I32)?;
-                let t = Self::table_type_at(module, *idx)?;
+                let t = ctx.table_at(*idx)?;
                 self.push_val(t.elemtype.into());
             }
             Instruction::TableSet(idx) => {
                 // [at t] -> []
-                let t = Self::table_type_at(module, *idx)?;
+                let t = ctx.table_at(*idx)?;
                 self.pop_val_expect(t.elemtype.into())?;
                 self.pop_val_expect(ValueType::I32)?;
             }
@@ -699,7 +699,7 @@ impl Validator {
                 self.pop_val_expect(ValueType::I32)?;
 
                 // table exists
-                let tabletype = Self::table_type_at(module, *tableidx)?;
+                let tabletype = ctx.table_at(*tableidx)?;
 
                 // element exists
                 let elem = module.elements.get(elemidx.as_usize()).ok_or_else(|| {
@@ -726,8 +726,8 @@ impl Validator {
                 self.pop_val_expect(ValueType::I32)?;
                 self.pop_val_expect(ValueType::I32)?;
 
-                let dst_type = Self::table_type_at(module, *dstidx)?;
-                let src_type = Self::table_type_at(module, *srcidx)?;
+                let dst_type = ctx.table_at(*dstidx)?;
+                let src_type = ctx.table_at(*srcidx)?;
 
                 if src_type.elemtype != dst_type.elemtype {
                     return Err(InstructionValidationError::type_mismatch());
@@ -735,7 +735,7 @@ impl Validator {
             }
             Instruction::TableGrow(idx) => {
                 // [t at] -> [at]
-                let tabletype = Self::table_type_at(module, *idx)?;
+                let tabletype = ctx.table_at(*idx)?;
                 self.pop_val_expect(ValueType::I32)?;
                 self.pop_val_expect(tabletype.elemtype.into())?;
 
@@ -743,18 +743,18 @@ impl Validator {
             }
             Instruction::TableSize(idx) => {
                 // [] -> [at]
-                Self::table_type_at(module, *idx)?;
+                ctx.table_at(*idx)?;
                 self.push_val(ValueType::I32);
             }
             Instruction::TableFill(idx) => {
                 // [at t at] -> []
                 self.pop_val_expect(ValueType::I32)?;
 
-                let tabletype = Self::table_type_at(module, *idx)?;
+                let tabletype = ctx.table_at(*idx)?;
                 self.pop_val_expect(tabletype.elemtype.into())?;
 
                 self.pop_val_expect(ValueType::I32)?;
-                Self::table_type_at(module, *idx)?;
+                ctx.table_at(*idx)?;
             }
         }
         Ok(())
