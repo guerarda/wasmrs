@@ -32,13 +32,11 @@ impl Validator {
 }
 
 pub(crate) fn validate(ctx: &Context, module: &Module) -> result::Result<(), ValidationError> {
-    let funcsec = module.functions.as_deref().unwrap_or_default();
-
-    if funcsec.len() != module.codes.len() {
+    if module.functions.len() != module.codes.len() {
         return Err(ValidationError::FunctionCodeMismatch);
     }
 
-    for (index, (type_idx, entry)) in funcsec.iter().zip(&module.codes).enumerate() {
+    for (index, (type_idx, entry)) in module.functions.iter().zip(&module.codes).enumerate() {
         let functype = ctx
             .type_at(*type_idx)
             .map_err(|e| ValidationError::Function {
@@ -157,6 +155,24 @@ mod tests {
                 (table 1 funcref (ref.func $f))
                 (func $f
                     ref.func $f
+                    drop))
+        "#;
+        let bytes = wat::parse_str(wat)?;
+        let m = decode_bytes(bytes)?;
+        validate_module(&m)?;
+        Ok(())
+    }
+
+    #[test]
+    fn test_ref_func_imported() -> anyhow::Result<()> {
+        // $i1 is function index 1, past the single defined function.
+        let wat = r#"
+            (module
+                (import "e" "i0" (func $i0))
+                (import "e" "i1" (func $i1))
+                (elem declare func $i1)
+                (func
+                    ref.func $i1
                     drop))
         "#;
         let bytes = wat::parse_str(wat)?;

@@ -135,7 +135,7 @@ pub struct Module {
     customs: Vec<CustomSection>,
     pub(crate) types: TypeSection,
     pub(crate) imports: ImportSection,
-    pub(crate) functions: Option<FunctionSection>,
+    pub(crate) functions: FunctionSection,
     pub(crate) tables: TableSection,
     pub(crate) memories: MemorySection,
     pub(crate) globals: GlobalSection,
@@ -148,7 +148,10 @@ pub struct Module {
 }
 
 impl Module {
-    impl_count_kind!(func_count, Func, functions);
+    #[deprecated]
+    pub fn functions_count(&self) -> usize {
+        self.functions.len()
+    }
 
     #[deprecated]
     pub fn memory_count(&self) -> usize {
@@ -305,7 +308,7 @@ pub fn decode_bytes(bytes: Vec<u8>) -> result::Result<Module, MalformedError> {
             }
             SectionId::Function => {
                 m.functions =
-                    Some(decode_section(&mut reader, *item).map_err(MalformedError::Section)?);
+                    decode_section(&mut reader, *item).map_err(MalformedError::Section)?;
             }
             SectionId::Table => {
                 m.tables = decode_section(&mut reader, *item).map_err(MalformedError::Section)?;
@@ -352,7 +355,7 @@ pub fn decode_bytes(bytes: Vec<u8>) -> result::Result<Module, MalformedError> {
     }
 
     // Verify that Function & Code have consistent length
-    let fs_len = m.functions.as_ref().map_or(0, |fs| fs.len());
+    let fs_len = m.functions.len();
     let cs_len = m.codes.len();
 
     if fs_len != cs_len {

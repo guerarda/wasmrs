@@ -633,8 +633,8 @@ impl Validator {
             }
             Instruction::RefFunc(idx) => {
                 // Check that the function index is valid in this module
-                if idx.as_usize() >= module.func_count() {
-                    return Err(IndexValidationError::function(*idx, module.func_count()).into());
+                if idx.as_usize() >= module.functions.len() {
+                    return Err(IndexValidationError::function(*idx, module.functions.len()).into());
                 }
                 // Check that the function index has been declared for use
                 // as reference.

@@ -143,7 +143,7 @@ impl<'a> Context<'a> {
         let imported_mems_count = mems.len();
         let imported_globals_count = globals.len();
 
-        funcs.extend(module.functions.iter().flatten());
+        funcs.extend(module.functions.iter());
         tables.extend(module.tables.iter().map(|t| &t.tabletype));
         mems.extend(module.memories.iter());
         globals.extend(module.globals.iter().map(|g| &g.gt));
@@ -470,12 +470,12 @@ impl Validator {
             ImportDesc::Func(idx) => Some(idx),
             _ => None,
         });
-        let defined = module.functions.iter().flatten().copied();
+        let defined = module.functions.iter().copied();
 
         let type_idx = imported
             .chain(defined)
             .nth(func_idx.as_usize())
-            .ok_or_else(|| IndexValidationError::function(func_idx, module.func_count()))?;
+            .ok_or_else(|| IndexValidationError::function(func_idx, module.functions_count()))?;
 
         Self::type_at(module, type_idx)
     }

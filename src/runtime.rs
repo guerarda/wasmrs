@@ -158,12 +158,10 @@ impl Runtime {
         }
 
         // Register functions
-        if let (Some(funcsec), typesec) = (&module.functions, &module.types) {
-            for (code, typeidx) in module.codes.iter().zip(funcsec) {
-                let ftype = typesec[typeidx.as_usize()].clone();
-                let a = self.store.functions.alloc(h, ftype, code, *typeidx);
-                mi.funcs.push(a);
-            }
+        for (code, typeidx) in module.codes.iter().zip(&module.functions) {
+            let ftype = module.types[typeidx.as_usize()].clone();
+            let a = self.store.functions.alloc(h, ftype, code, *typeidx);
+            mi.funcs.push(a);
         }
 
         // Alloc and init types
