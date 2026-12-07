@@ -6,11 +6,7 @@ use crate::validation::const_expr::ConstExpressionValidationError;
 use crate::validation::{Context, IndexValidationError, ValidationError, ValueType, const_expr};
 
 pub(crate) fn validate(ctx: &Context, module: &Module) -> result::Result<(), ValidationError> {
-    let Some(ref datasec) = module.data else {
-        return Ok(());
-    };
-
-    for (index, d) in datasec.iter().enumerate() {
+    for (index, d) in module.data.iter().enumerate() {
         if let DataSegmentMode::Active { mem_index, offset } = &d.mode {
             if (mem_index.as_usize()) >= ctx.mems.len() {
                 return Err(ValidationError::Data {

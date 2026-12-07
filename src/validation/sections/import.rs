@@ -7,11 +7,7 @@ use crate::validation::{
 };
 
 pub(crate) fn validate(ctx: &Context, module: &Module) -> result::Result<(), ValidationError> {
-    let Some(ref importsec) = module.imports else {
-        return Ok(());
-    };
-
-    for (index, i) in importsec.iter().enumerate() {
+    for (index, i) in module.imports.iter().enumerate() {
         match &i.desc {
             ImportDesc::Func(idx) => {
                 if idx.as_usize() >= ctx.types.len() {

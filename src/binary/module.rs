@@ -15,11 +15,12 @@ use super::sections::{
 macro_rules! impl_count_kind {
     ($name: ident, $variant: ident, $field: ident) => {
         pub(crate) fn $name(&self) -> usize {
-            let imported = self.imports.as_ref().map_or(0, |imps| {
-                imps.iter()
-                    .filter(|i| matches!(i.desc, ImportDesc::$variant(_)))
-                    .count()
-            });
+            let imported = self
+                .imports
+                .iter()
+                .filter(|i| matches!(i.desc, ImportDesc::$variant(_)))
+                .count();
+
             let local = self.$field.as_ref().map_or(0, |f| f.len());
             imported + local
         }
@@ -29,11 +30,10 @@ macro_rules! impl_count_kind {
 macro_rules! impl_import_count_kind {
     ($name: ident, $variant: ident, $field: ident) => {
         pub(crate) fn $name(&self) -> usize {
-            self.imports.as_ref().map_or(0, |imps| {
-                imps.iter()
-                    .filter(|i| matches!(i.desc, ImportDesc::$variant(_)))
-                    .count()
-            })
+            self.imports
+                .iter()
+                .filter(|i| matches!(i.desc, ImportDesc::$variant(_)))
+                .count()
         }
     };
 }
@@ -134,7 +134,7 @@ pub struct Module {
 
     customs: Vec<CustomSection>,
     pub(crate) types: Option<TypeSection>,
-    pub(crate) imports: Option<ImportSection>,
+    pub(crate) imports: ImportSection,
     pub(crate) functions: Option<FunctionSection>,
     pub(crate) tables: Option<TableSection>,
     pub(crate) memories: MemorySection,
@@ -143,8 +143,8 @@ pub struct Module {
     pub(crate) elements: Option<ElementSection>,
     pub(crate) start: Option<StartSection>,
     pub(crate) data_count: Option<DataCountSection>,
-    pub(crate) codes: Option<CodeSection>,
-    pub(crate) data: Option<DataSection>,
+    pub(crate) codes: CodeSection,
+    pub(crate) data: DataSection,
 }
 
 impl Module {
@@ -161,7 +161,7 @@ impl Module {
     }
 
     pub fn data_count(&self) -> usize {
-        self.data.as_ref().map_or(0, |datas| datas.len())
+        self.data.len()
     }
 
     impl_import_count_kind!(imported_func_count, Func, functions);
@@ -291,8 +291,7 @@ pub fn decode_bytes(bytes: Vec<u8>) -> result::Result<Module, MalformedError> {
                     Some(decode_section(&mut reader, *item).map_err(MalformedError::Section)?);
             }
             SectionId::Import => {
-                m.imports =
-                    Some(decode_section(&mut reader, *item).map_err(MalformedError::Section)?);
+                m.imports = decode_section(&mut reader, *item).map_err(MalformedError::Section)?;
             }
             SectionId::Function => {
                 m.functions =
@@ -322,21 +321,19 @@ pub fn decode_bytes(bytes: Vec<u8>) -> result::Result<Module, MalformedError> {
                     Some(decode_section(&mut reader, *item).map_err(MalformedError::Section)?);
             }
             SectionId::Code => {
-                m.codes =
-                    Some(decode_section(&mut reader, *item).map_err(MalformedError::Section)?);
+                m.codes = decode_section(&mut reader, *item).map_err(MalformedError::Section)?;
             }
             SectionId::Data => {
-                let data = decode_section(&mut reader, *item).map_err(MalformedError::Section)?;
+                m.data = decode_section(&mut reader, *item).map_err(MalformedError::Section)?;
                 // The number of data entry should match the data count section if present
                 if let Some(ref dc) = m.data_count
-                    && data.len() != dc.0 as usize
+                    && m.data.len() != dc.0 as usize
                 {
                     return Err(MalformedError::InconsistentLength {
                         section: item.id,
                         other: SectionId::DataCount,
                     });
                 }
-                m.data = Some(data);
             }
             SectionId::DataCount => {
                 m.data_count = Some(
@@ -349,7 +346,7 @@ pub fn decode_bytes(bytes: Vec<u8>) -> result::Result<Module, MalformedError> {
 
     // Verify that Function & Code have consistent length
     let fs_len = m.functions.as_ref().map_or(0, |fs| fs.len());
-    let cs_len = m.codes.as_ref().map_or(0, |fs| fs.len());
+    let cs_len = m.codes.len();
 
     if fs_len != cs_len {
         return Err(MalformedError::InconsistentLength {
@@ -360,7 +357,7 @@ pub fn decode_bytes(bytes: Vec<u8>) -> result::Result<Module, MalformedError> {
 
     // Verify that Data & Data Count have consistent length
     if let Some(dc) = &m.data_count {
-        let ds_len = m.data.as_ref().map_or(0, |fs| fs.len());
+        let ds_len = m.data.len();
 
         if ds_len != dc.0 as usize {
             return Err(MalformedError::InconsistentLength {
@@ -373,12 +370,10 @@ pub fn decode_bytes(bytes: Vec<u8>) -> result::Result<Module, MalformedError> {
     // Verify that data count is present if memory.init or data.drop
     // is present
     if m.data_count.is_none()
-        && m.codes.as_ref().is_some_and(|codes| {
-            codes
-                .iter()
-                .flat_map(|c| &c.body)
-                .any(|x| matches!(x, Instruction::MemoryInit(_) | Instruction::DataDrop(_)))
-        })
+        && m.codes
+            .iter()
+            .flat_map(|c| &c.body)
+            .any(|x| matches!(x, Instruction::MemoryInit(_) | Instruction::DataDrop(_)))
     {
         return Err(MalformedError::SectionRequired {
             section: SectionId::DataCount,
@@ -651,8 +646,8 @@ mod tests {
         .concat();
 
         let m = decode_bytes(bytes)?;
-        assert!(m.data.is_some());
-        assert_eq!(m.data.unwrap().len(), 2);
+        assert!(!m.data.is_empty());
+        assert_eq!(m.data.len(), 2);
 
         // Test active data segment with implicit mem_index 0 (flag 0x00)
         let bytes = [
@@ -665,10 +660,9 @@ mod tests {
         .concat();
 
         let m = decode_bytes(bytes)?;
-        assert!(m.data.is_some());
-        let data = m.data.unwrap();
-        assert_eq!(data.len(), 1);
-        assert_eq!(data[0].data, vec![1, 2, 3]);
+        assert!(!m.data.is_empty());
+        assert_eq!(m.data.len(), 1);
+        assert_eq!(m.data[0].data, vec![1, 2, 3]);
 
         // Test active data segment with explicit mem_index (flag 0x02)
         let bytes = [
@@ -682,10 +676,8 @@ mod tests {
         .concat();
 
         let m = decode_bytes(bytes)?;
-        assert!(m.data.is_some());
-        let data = m.data.unwrap();
-        assert_eq!(data.len(), 1);
-        assert_eq!(data[0].data, vec![0xaa, 0xbb]);
+        assert_eq!(m.data.len(), 1);
+        assert_eq!(m.data[0].data, vec![0xaa, 0xbb]);
 
         Ok(())
     }
@@ -705,13 +697,12 @@ mod tests {
         .concat();
 
         let m = decode_bytes(bytes)?;
-        let data = m.data.unwrap();
-        assert_eq!(data.len(), 1);
+        assert_eq!(m.data.len(), 1);
         assert!(matches!(
-            data[0].mode,
+            m.data[0].mode,
             DataSegmentMode::Active { mem_index, .. } if mem_index == MemIndex(128)
         ));
-        assert_eq!(data[0].data, vec![0xaa]);
+        assert_eq!(m.data[0].data, vec![0xaa]);
 
         Ok(())
     }

@@ -48,21 +48,20 @@ struct ElemInit<'a> {
 impl Runtime {
     fn instantiate_module(&mut self, module: &Module) -> result::Result<ModuleHandle, Error> {
         // Prepare Data and Element init
-        let instr_d = module.data.as_ref().map_or(vec![], |datasec| {
-            datasec
-                .iter()
-                .enumerate()
-                .filter_map(|(i, d)| match &d.mode {
-                    DataSegmentMode::Active { mem_index, offset } => Some(DataInit {
-                        offset,
-                        len: d.data.len(),
-                        dataidx: i,
-                        memidx: *mem_index,
-                    }),
-                    DataSegmentMode::Passive => None,
-                })
-                .collect()
-        });
+        let instr_d: Vec<_> = module
+            .data
+            .iter()
+            .enumerate()
+            .filter_map(|(i, d)| match &d.mode {
+                DataSegmentMode::Active { mem_index, offset } => Some(DataInit {
+                    offset,
+                    len: d.data.len(),
+                    dataidx: i,
+                    memidx: *mem_index,
+                }),
+                DataSegmentMode::Passive => None,
+            })
+            .collect();
 
         let instr_e = module.elements.as_ref().map_or(vec![], |elemsec| {
             elemsec
@@ -96,77 +95,73 @@ impl Runtime {
         let mut mi = ModuleInstance::default();
 
         // Register imports first
-        if let Some(imports) = &module.imports {
-            for import in imports {
-                let externval = self
-                    .module_registry
-                    .resolve(&import.mod_name, &import.name)
-                    .ok_or(UnlinkableError::UnknownImport)?;
+        for import in &module.imports {
+            let externval = self
+                .module_registry
+                .resolve(&import.mod_name, &import.name)
+                .ok_or(UnlinkableError::UnknownImport)?;
 
-                match (&import.desc, &externval) {
-                    (ImportDesc::Func(idx), ExternVal::Func(addr)) => {
-                        let func = self.store.functions.get(*addr);
-                        let expected = module
-                            .types
-                            .as_ref()
-                            .and_then(|t| t.get(idx.as_usize()))
-                            .expect("type index within bound");
+            match (&import.desc, &externval) {
+                (ImportDesc::Func(idx), ExternVal::Func(addr)) => {
+                    let func = self.store.functions.get(*addr);
+                    let expected = module
+                        .types
+                        .as_ref()
+                        .and_then(|t| t.get(idx.as_usize()))
+                        .expect("type index within bound");
 
-                        if func.ftype != *expected {
-                            return Err(UnlinkableError::IncompatibleImportType.into());
-                        }
-                        mi.funcs.push(*addr);
+                    if func.ftype != *expected {
+                        return Err(UnlinkableError::IncompatibleImportType.into());
                     }
-                    (ImportDesc::Table(expected), ExternVal::Table(addr)) => {
-                        let ti = self.store.tables.get(*addr);
-                        // Use the limit from the current state, after table.grow
-                        // the min changes, not the original limit
-                        let current = Limit {
-                            min: ti
-                                .refs
-                                .len()
-                                .try_into()
-                                .expect("table length within declared max"),
-                            max: ti.tabletype.limit.max,
-                        };
-
-                        if ti.tabletype.elemtype != expected.elemtype
-                            || !current.matches(&expected.limit)
-                        {
-                            return Err(UnlinkableError::IncompatibleImportType.into());
-                        }
-                        mi.tables.push(*addr);
-                    }
-                    (ImportDesc::Mem(expected), ExternVal::Mem(addr)) => {
-                        let mem = self.store.memories.get(*addr);
-                        // Use the limit from the current state, after mem.grow
-                        // the min changes, not the original limit
-                        let current = Limit {
-                            min: mem.size(),
-                            max: mem.memtype.0.max,
-                        };
-                        if !current.matches(&expected.0) {
-                            return Err(UnlinkableError::IncompatibleImportType.into());
-                        }
-                        mi.mems.push(*addr);
-                    }
-                    (ImportDesc::Global(expected), ExternVal::Global(addr)) => {
-                        let global = self.store.globals.get(*addr);
-                        if global.globaltype != *expected {
-                            return Err(UnlinkableError::IncompatibleImportType.into());
-                        }
-                        mi.globals.push(*addr);
-                    }
-                    _ => return Err(UnlinkableError::IncompatibleImportType.into()),
+                    mi.funcs.push(*addr);
                 }
+                (ImportDesc::Table(expected), ExternVal::Table(addr)) => {
+                    let ti = self.store.tables.get(*addr);
+                    // Use the limit from the current state, after table.grow
+                    // the min changes, not the original limit
+                    let current = Limit {
+                        min: ti
+                            .refs
+                            .len()
+                            .try_into()
+                            .expect("table length within declared max"),
+                        max: ti.tabletype.limit.max,
+                    };
+
+                    if ti.tabletype.elemtype != expected.elemtype
+                        || !current.matches(&expected.limit)
+                    {
+                        return Err(UnlinkableError::IncompatibleImportType.into());
+                    }
+                    mi.tables.push(*addr);
+                }
+                (ImportDesc::Mem(expected), ExternVal::Mem(addr)) => {
+                    let mem = self.store.memories.get(*addr);
+                    // Use the limit from the current state, after mem.grow
+                    // the min changes, not the original limit
+                    let current = Limit {
+                        min: mem.size(),
+                        max: mem.memtype.0.max,
+                    };
+                    if !current.matches(&expected.0) {
+                        return Err(UnlinkableError::IncompatibleImportType.into());
+                    }
+                    mi.mems.push(*addr);
+                }
+                (ImportDesc::Global(expected), ExternVal::Global(addr)) => {
+                    let global = self.store.globals.get(*addr);
+                    if global.globaltype != *expected {
+                        return Err(UnlinkableError::IncompatibleImportType.into());
+                    }
+                    mi.globals.push(*addr);
+                }
+                _ => return Err(UnlinkableError::IncompatibleImportType.into()),
             }
         }
 
         // Register functions
-        if let (Some(funcsec), Some(codesec), Some(typesec)) =
-            (&module.functions, &module.codes, &module.types)
-        {
-            for (code, typeidx) in codesec.iter().zip(funcsec) {
+        if let (Some(funcsec), Some(typesec)) = (&module.functions, &module.types) {
+            for (code, typeidx) in module.codes.iter().zip(funcsec) {
                 let ftype = typesec[typeidx.as_usize()].clone();
                 let a = self.store.functions.alloc(h, ftype, code, *typeidx);
                 mi.funcs.push(a);
@@ -261,11 +256,9 @@ impl Runtime {
         }
 
         // Allocate data
-        if let Some(datasec) = &module.data {
-            for ds in datasec {
-                let a = self.store.data.alloc(ds);
-                mi.datas.push(a);
-            }
+        for ds in &module.data {
+            let a = self.store.data.alloc(ds);
+            mi.datas.push(a);
         }
 
         // Register module

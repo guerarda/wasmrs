@@ -668,20 +668,12 @@ impl Validator {
                 Self::mem_type_at(module, *memidx)?;
 
                 // data exists
-                if module
-                    .data
-                    .as_ref()
-                    .is_none_or(|data| dataidx.as_usize() >= data.len())
-                {
+                if dataidx.as_usize() >= module.data.len() {
                     return Err(IndexValidationError::data(*dataidx, module.data_count()).into());
                 }
             }
             Instruction::DataDrop(idx) => {
-                if module
-                    .data
-                    .as_ref()
-                    .is_none_or(|data| idx.as_usize() >= data.len())
-                {
+                if idx.as_usize() >= module.data.len() {
                     return Err(IndexValidationError::data(*idx, module.data_count()).into());
                 }
             }

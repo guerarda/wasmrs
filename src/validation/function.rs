@@ -33,24 +33,19 @@ impl Validator {
 
 pub(crate) fn validate(ctx: &Context, module: &Module) -> result::Result<(), ValidationError> {
     let funcsec = module.functions.as_deref().unwrap_or_default();
-    let codesec = module.codes.as_deref().unwrap_or_default();
 
-    if funcsec.len() != codesec.len() {
+    if funcsec.len() != module.codes.len() {
         return Err(ValidationError::FunctionCodeMismatch);
     }
 
-    for (index, (type_idx, entry)) in funcsec.iter().zip(codesec).enumerate() {
-        let functype = module
-            .types
-            .as_ref()
-            .and_then(|t| t.get(type_idx.as_usize()))
-            .ok_or_else(|| ValidationError::Function {
+    for (index, (type_idx, entry)) in funcsec.iter().zip(&module.codes).enumerate() {
+        let functype = ctx
+            .type_at(*type_idx)
+            .map_err(|e| ValidationError::Function {
                 index: index + module.imported_func_count(),
-                source: FunctionValidationError::UnknownType(IndexValidationError::ty(
-                    *type_idx,
-                    ctx.types.len(),
-                )),
+                source: FunctionValidationError::UnknownType(e),
             })?;
+
         Validator::default()
             .validate_function(functype, entry, module, &ctx.refs)
             .map_err(|e| ValidationError::Function {

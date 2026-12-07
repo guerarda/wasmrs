@@ -125,14 +125,12 @@ struct Context<'a> {
 
 impl<'a> Context<'a> {
     fn new(module: &'a Module) -> Self {
-        let imports = module.imports.as_deref().unwrap_or(&[]);
-
         let mut funcs = vec![];
         let mut tables = vec![];
         let mut mems = vec![];
         let mut globals = vec![];
 
-        for import in imports {
+        for import in &module.imports {
             match &import.desc {
                 ImportDesc::Func(idx) => funcs.push(*idx),
                 ImportDesc::Table(tt) => tables.push(tt),
@@ -473,14 +471,10 @@ impl Validator {
         module: &Module,
         func_idx: FuncIndex,
     ) -> result::Result<&FuncType, IndexValidationError> {
-        let imported = module
-            .imports
-            .iter()
-            .flatten()
-            .filter_map(|i| match i.desc {
-                ImportDesc::Func(idx) => Some(idx),
-                _ => None,
-            });
+        let imported = module.imports.iter().filter_map(|i| match i.desc {
+            ImportDesc::Func(idx) => Some(idx),
+            _ => None,
+        });
         let defined = module.functions.iter().flatten().copied();
 
         let type_idx = imported
@@ -497,14 +491,10 @@ impl Validator {
         module: &Module,
         idx: TableIndex,
     ) -> result::Result<&TableType, IndexValidationError> {
-        let imported = module
-            .imports
-            .iter()
-            .flatten()
-            .filter_map(|i| match &i.desc {
-                ImportDesc::Table(table_type) => Some(table_type),
-                _ => None,
-            });
+        let imported = module.imports.iter().filter_map(|i| match &i.desc {
+            ImportDesc::Table(table_type) => Some(table_type),
+            _ => None,
+        });
         let defined = module.tables.iter().flatten().map(|t| &t.tabletype);
 
         imported
@@ -519,14 +509,10 @@ impl Validator {
         module: &Module,
         idx: GlobalIndex,
     ) -> result::Result<&GlobalType, IndexValidationError> {
-        let imported = module
-            .imports
-            .iter()
-            .flatten()
-            .filter_map(|i| match &i.desc {
-                ImportDesc::Global(global_type) => Some(global_type),
-                _ => None,
-            });
+        let imported = module.imports.iter().filter_map(|i| match &i.desc {
+            ImportDesc::Global(global_type) => Some(global_type),
+            _ => None,
+        });
 
         let defined = module.globals.iter().flatten().map(|g| &g.gt);
 
@@ -540,14 +526,10 @@ impl Validator {
         module: &Module,
         mem_idx: MemIndex,
     ) -> result::Result<&MemType, IndexValidationError> {
-        let imported = module
-            .imports
-            .iter()
-            .flatten()
-            .filter_map(|i| match &i.desc {
-                ImportDesc::Mem(mem_type) => Some(mem_type),
-                _ => None,
-            });
+        let imported = module.imports.iter().filter_map(|i| match &i.desc {
+            ImportDesc::Mem(mem_type) => Some(mem_type),
+            _ => None,
+        });
         let defined = module.memories.iter();
 
         imported
