@@ -39,7 +39,7 @@ pub(crate) fn validate(ctx: &Context, module: &Module) -> result::Result<(), Val
         let functype = ctx
             .type_at(*type_idx)
             .map_err(|e| ValidationError::Function {
-                index: index + module.imported_func_count(),
+                index: index + ctx.imported_funcs_count,
                 source: FunctionValidationError::UnknownType(e),
             })?;
 

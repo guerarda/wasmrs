@@ -11,17 +11,13 @@ use crate::validation::{Context, CtrlFrame, IndexValidationError, Validator, Val
 /// Converts a Block Type into a ([t1*], [t2*])
 fn block_type(
     bt: &BlockType,
-    module: &Module,
+    ctx: &Context,
 ) -> result::Result<(Vec<ValueType>, Vec<ValueType>), InstructionValidationError> {
     Ok(match bt {
         BlockType::Empty => (vec![], vec![]),
         BlockType::Value(vt) => (vec![], vec![vt.into()]),
         BlockType::Index(idx) => {
-            let t = &module
-                .types
-                .get(idx.as_usize())
-                .ok_or_else(|| IndexValidationError::ty(*idx, module.type_count()))?;
-
+            let t = ctx.type_at(*idx)?;
             (
                 t.params.iter().copied().map(|v| (&v).into()).collect(),
                 t.results.iter().copied().map(|v| (&v).into()).collect(),
@@ -176,18 +172,18 @@ impl Validator {
             Instruction::Unreachable => self.unreachable(),
             Instruction::Nop => (),
             Instruction::Block(bt) => {
-                let (t1, t2) = block_type(bt, module)?;
+                let (t1, t2) = block_type(bt, ctx)?;
                 self.pop_vals_expect(&t1)?;
                 self.push_ctrl(Instruction::Block(*bt), t1, t2);
             }
             Instruction::Loop(bt) => {
-                let (t1, t2) = block_type(bt, module)?;
+                let (t1, t2) = block_type(bt, ctx)?;
                 self.pop_vals_expect(&t1)?;
                 self.push_ctrl(Instruction::Loop(*bt), t1, t2);
             }
             Instruction::If(bt) => {
                 // [t1* i32] -> [t2*]
-                let (t1, t2) = block_type(bt, module)?;
+                let (t1, t2) = block_type(bt, ctx)?;
 
                 self.pop_val_expect(ValueType::I32)?;
                 self.pop_vals_expect(&t1)?;
@@ -295,7 +291,7 @@ impl Validator {
 
                 self.pop_val_expect(ValueType::I32)?;
 
-                let func_type = Self::type_at(module, *type_idx)?;
+                let func_type = ctx.type_at(*type_idx)?;
                 let params: Vec<ValueType> =
                     func_type.params.iter().copied().map(|v| v.into()).collect();
                 self.pop_vals_expect(&params)?;
@@ -630,8 +626,8 @@ impl Validator {
             }
             Instruction::RefFunc(idx) => {
                 // Check that the function index is valid in this module
-                if idx.as_usize() >= module.functions.len() {
-                    return Err(IndexValidationError::function(*idx, module.functions.len()).into());
+                if idx.as_usize() >= ctx.funcs.len() {
+                    return Err(IndexValidationError::function(*idx, ctx.funcs.len()).into());
                 }
                 // Check that the function index has been declared for use
                 // as reference.
@@ -665,12 +661,12 @@ impl Validator {
 
                 // data exists
                 if dataidx.as_usize() >= module.data.len() {
-                    return Err(IndexValidationError::data(*dataidx, module.data_count()).into());
+                    return Err(IndexValidationError::data(*dataidx, module.data.len()).into());
                 }
             }
             Instruction::DataDrop(idx) => {
                 if idx.as_usize() >= module.data.len() {
-                    return Err(IndexValidationError::data(*idx, module.data_count()).into());
+                    return Err(IndexValidationError::data(*idx, module.data.len()).into());
                 }
             }
             Instruction::MemoryCopy((dstidx, srcidx)) => {

@@ -225,7 +225,6 @@ impl Runtime {
         }
 
         // Allocate memories
-
         assert!(module.memories.len() <= 1);
 
         if let Some(memtype) = module.memories.first() {
@@ -234,7 +233,6 @@ impl Runtime {
         }
 
         // Allocate exports
-
         for export in &module.exports {
             let val = match &export.desc {
                 ExportDesc::Func(idx) => ExternVal::Func(mi.funcs[idx.as_usize()]),

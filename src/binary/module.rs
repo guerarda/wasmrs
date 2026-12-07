@@ -4,24 +4,13 @@ use crate::instructions::Instruction;
 
 use super::reader::{ReadError, ReadErrorKind, Reader};
 use super::sections::custom::decode_custom_section;
-use super::sections::import::ImportDesc;
+
 use super::sections::{
     CodeSection, CustomSection, DataCountSection, DataSection, ElementSection, ExportSection,
     FunctionSection, GlobalSection, ImportSection, MemorySection, SectionError, SectionErrorKind,
     SectionId, SectionInfo, StartSection, TableSection, TypeSection, decode_data_count_section,
     decode_section, decode_start_section,
 };
-
-macro_rules! impl_import_count_kind {
-    ($name: ident, $variant: ident, $field: ident) => {
-        pub(crate) fn $name(&self) -> usize {
-            self.imports
-                .iter()
-                .filter(|i| matches!(i.desc, ImportDesc::$variant(_)))
-                .count()
-        }
-    };
-}
 
 #[derive(Debug)]
 #[non_exhaustive]
@@ -133,38 +122,6 @@ pub struct Module {
 }
 
 impl Module {
-    #[deprecated]
-    pub fn functions_count(&self) -> usize {
-        self.functions.len()
-    }
-
-    #[deprecated]
-    pub fn memory_count(&self) -> usize {
-        self.memories.len()
-    }
-
-    #[deprecated]
-    pub fn type_count(&self) -> usize {
-        self.types.len()
-    }
-
-    #[deprecated]
-    pub fn data_count(&self) -> usize {
-        self.data.len()
-    }
-
-    #[deprecated]
-    pub fn table_count(&self) -> usize {
-        self.tables.len()
-    }
-
-    #[deprecated]
-    pub fn global_count(&self) -> usize {
-        self.globals.len()
-    }
-
-    impl_import_count_kind!(imported_func_count, Func, functions);
-
     fn from_bytes(bytes: Vec<u8>) -> Self {
         Module {
             bytes,

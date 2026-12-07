@@ -452,14 +452,6 @@ struct Validator {
 }
 
 impl Validator {
-    /// Returns the function type at the given type index (not function index)
-    fn type_at(module: &Module, idx: TypeIndex) -> result::Result<&FuncType, IndexValidationError> {
-        module
-            .types
-            .get(idx.as_usize())
-            .ok_or_else(|| IndexValidationError::ty(idx, module.type_count()))
-    }
-
     fn validate_memory_limit(memtype: &MemType) -> result::Result<(), LimitValidationError> {
         let l = &memtype.0;
         if l.min > MAX_WASM_32BIT_MEMORY_PAGES {
