@@ -363,12 +363,12 @@ impl Validator {
             }
             Instruction::GlobalGet(idx) => {
                 // [] -> [t]
-                let gt = Self::global_type_at(module, *idx)?;
+                let gt = ctx.global_at(*idx)?;
                 self.push_val(gt.into());
             }
             Instruction::GlobalSet(idx) => {
                 // [t] -> []
-                let gt = Self::global_type_at(module, *idx)?;
+                let gt = ctx.global_at(*idx)?;
                 if matches!(gt.mutflag, MutabilityFlag::Const) {
                     return Err(InstructionValidationError::immutable_global());
                 }

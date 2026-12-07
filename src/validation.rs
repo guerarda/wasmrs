@@ -480,25 +480,6 @@ impl Validator {
         Self::type_at(module, type_idx)
     }
 
-    /// Returns the global type at the given index
-    // TODO cache the function index array with imports at the module level
-    fn global_type_at(
-        module: &Module,
-        idx: GlobalIndex,
-    ) -> result::Result<&GlobalType, IndexValidationError> {
-        let imported = module.imports.iter().filter_map(|i| match &i.desc {
-            ImportDesc::Global(global_type) => Some(global_type),
-            _ => None,
-        });
-
-        let defined = module.globals.iter().map(|g| &g.gt);
-
-        imported
-            .chain(defined)
-            .nth(idx.0 as usize)
-            .ok_or_else(|| IndexValidationError::global(idx, module.global_count()))
-    }
-
     fn validate_memory_limit(memtype: &MemType) -> result::Result<(), LimitValidationError> {
         let l = &memtype.0;
         if l.min > MAX_WASM_32BIT_MEMORY_PAGES {
