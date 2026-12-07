@@ -460,26 +460,6 @@ impl Validator {
             .ok_or_else(|| IndexValidationError::ty(idx, module.type_count()))
     }
 
-    /// Returns the type for an idx in the Function Section.
-    // TODO cache the function index array with imports at the module level
-    fn func_type_at(
-        module: &Module,
-        func_idx: FuncIndex,
-    ) -> result::Result<&FuncType, IndexValidationError> {
-        let imported = module.imports.iter().filter_map(|i| match i.desc {
-            ImportDesc::Func(idx) => Some(idx),
-            _ => None,
-        });
-        let defined = module.functions.iter().copied();
-
-        let type_idx = imported
-            .chain(defined)
-            .nth(func_idx.as_usize())
-            .ok_or_else(|| IndexValidationError::function(func_idx, module.functions_count()))?;
-
-        Self::type_at(module, type_idx)
-    }
-
     fn validate_memory_limit(memtype: &MemType) -> result::Result<(), LimitValidationError> {
         let l = &memtype.0;
         if l.min > MAX_WASM_32BIT_MEMORY_PAGES {

@@ -272,7 +272,7 @@ impl Validator {
             }
             Instruction::Call(idx) => {
                 // [t1*] -> [t2*]
-                let func_type = Self::func_type_at(module, *idx)?;
+                let func_type = ctx.func_at(*idx)?;
                 let params: Vec<ValueType> =
                     func_type.params.iter().copied().map(|v| v.into()).collect();
                 self.pop_vals_expect(&params)?;
