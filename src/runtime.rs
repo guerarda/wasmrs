@@ -181,22 +181,21 @@ impl Runtime {
         };
 
         // Init Tables
-        if let Some(tablesec) = &module.tables {
-            for t in tablesec {
-                let init = match &t.expr {
-                    Some(expr) => Self::eval_expression(&self.store, &mi, expr).and_then(|e| {
-                        e.into_ref()
-                            .ok_or(RuntimeError::internal("mismatched type"))
-                    })?,
-                    None => Ref::Null(t.tabletype.elemtype),
-                };
-                let size = t.tabletype.limit.min as usize;
-                let entries = vec![init; size];
-                let a = self.store.tables.alloc(t.tabletype.clone(), entries);
 
-                mi.tables.push(a);
-            }
-        };
+        for table in &module.tables {
+            let init = match &table.expr {
+                Some(expr) => Self::eval_expression(&self.store, &mi, expr).and_then(|e| {
+                    e.into_ref()
+                        .ok_or(RuntimeError::internal("mismatched type"))
+                })?,
+                None => Ref::Null(table.tabletype.elemtype),
+            };
+            let size = table.tabletype.limit.min as usize;
+            let entries = vec![init; size];
+            let a = self.store.tables.alloc(table.tabletype.clone(), entries);
+
+            mi.tables.push(a);
+        }
 
         // Init Elements
         if let Some(elementsec) = &module.elements {

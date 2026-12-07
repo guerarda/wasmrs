@@ -12,11 +12,7 @@ use crate::validation::{Context, LimitValidationError, ValidationError, ValueTyp
 /// - If missing, stands for `ref.null` which is always valid, as every
 ///   supported reference type is nullable
 pub(crate) fn validate(ctx: &Context, module: &Module) -> result::Result<(), ValidationError> {
-    let Some(ref tablesec) = module.tables else {
-        return Ok(());
-    };
-
-    for (index, table) in tablesec.iter().enumerate() {
+    for (index, table) in module.tables.iter().enumerate() {
         // Validate the table limit
         let l = &table.tabletype.limit;
         if let Some(max) = l.max

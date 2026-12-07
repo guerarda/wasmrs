@@ -144,7 +144,7 @@ impl<'a> Context<'a> {
         let imported_globals_count = globals.len();
 
         funcs.extend(module.functions.iter().flatten());
-        tables.extend(module.tables.iter().flatten().map(|t| &t.tabletype));
+        tables.extend(module.tables.iter().map(|t| &t.tabletype));
         mems.extend(module.memories.iter());
         globals.extend(module.globals.iter().flatten().map(|g| &g.gt));
 
@@ -230,14 +230,15 @@ fn collect_declared_function_refs(module: &Module) -> HashSet<FuncIndex> {
             }
         }
     }
-    if let Some(ref tablesec) = module.tables {
-        refs.extend(
-            tablesec
-                .iter()
-                .filter_map(|t| t.expr.as_ref())
-                .flat_map(|expr| expr.function_refs()),
-        );
-    }
+
+    refs.extend(
+        module
+            .tables
+            .iter()
+            .filter_map(|t| t.expr.as_ref())
+            .flat_map(|expr| expr.function_refs()),
+    );
+
     if let Some(ref globalsec) = module.globals {
         refs.extend(globalsec.iter().flat_map(|g| g.body.function_refs()));
     }
@@ -495,7 +496,7 @@ impl Validator {
             ImportDesc::Table(table_type) => Some(table_type),
             _ => None,
         });
-        let defined = module.tables.iter().flatten().map(|t| &t.tabletype);
+        let defined = module.tables.iter().map(|t| &t.tabletype);
 
         imported
             .chain(defined)

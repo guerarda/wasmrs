@@ -136,7 +136,7 @@ pub struct Module {
     pub(crate) types: Option<TypeSection>,
     pub(crate) imports: ImportSection,
     pub(crate) functions: Option<FunctionSection>,
-    pub(crate) tables: Option<TableSection>,
+    pub(crate) tables: TableSection,
     pub(crate) memories: MemorySection,
     pub(crate) globals: Option<GlobalSection>,
     pub(crate) exports: ExportSection,
@@ -149,7 +149,6 @@ pub struct Module {
 
 impl Module {
     impl_count_kind!(func_count, Func, functions);
-    impl_count_kind!(table_count, Table, tables);
     impl_count_kind!(global_count, Global, globals);
 
     pub fn memory_count(&self) -> usize {
@@ -162,6 +161,10 @@ impl Module {
 
     pub fn data_count(&self) -> usize {
         self.data.len()
+    }
+
+    pub fn table_count(&self) -> usize {
+        self.tables.len()
     }
 
     impl_import_count_kind!(imported_func_count, Func, functions);
@@ -298,8 +301,7 @@ pub fn decode_bytes(bytes: Vec<u8>) -> result::Result<Module, MalformedError> {
                     Some(decode_section(&mut reader, *item).map_err(MalformedError::Section)?);
             }
             SectionId::Table => {
-                m.tables =
-                    Some(decode_section(&mut reader, *item).map_err(MalformedError::Section)?);
+                m.tables = decode_section(&mut reader, *item).map_err(MalformedError::Section)?;
             }
             SectionId::Memory => {
                 m.memories = decode_section(&mut reader, *item).map_err(MalformedError::Section)?;
