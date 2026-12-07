@@ -220,13 +220,11 @@ fn collect_declared_function_refs(module: &Module) -> HashSet<FuncIndex> {
         }
     }
 
-    if let Some(ref elemsec) = module.elements {
-        for e in elemsec {
-            match &e.items {
-                ElementSegmentItems::Functions(items) => refs.extend(items.iter().copied()),
-                ElementSegmentItems::Expressions(_, exprs) => {
-                    refs.extend(exprs.iter().flat_map(|expr| expr.function_refs()))
-                }
+    for e in &module.elements {
+        match &e.items {
+            ElementSegmentItems::Functions(items) => refs.extend(items.iter().copied()),
+            ElementSegmentItems::Expressions(_, exprs) => {
+                refs.extend(exprs.iter().flat_map(|expr| expr.function_refs()))
             }
         }
     }

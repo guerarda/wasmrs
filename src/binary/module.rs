@@ -140,7 +140,7 @@ pub struct Module {
     pub(crate) memories: MemorySection,
     pub(crate) globals: GlobalSection,
     pub(crate) exports: ExportSection,
-    pub(crate) elements: Option<ElementSection>,
+    pub(crate) elements: ElementSection,
     pub(crate) start: Option<StartSection>,
     pub(crate) data_count: Option<DataCountSection>,
     pub(crate) codes: CodeSection,
@@ -326,8 +326,7 @@ pub fn decode_bytes(bytes: Vec<u8>) -> result::Result<Module, MalformedError> {
                 );
             }
             SectionId::Element => {
-                m.elements =
-                    Some(decode_section(&mut reader, *item).map_err(MalformedError::Section)?);
+                m.elements = decode_section(&mut reader, *item).map_err(MalformedError::Section)?;
             }
             SectionId::Code => {
                 m.codes = decode_section(&mut reader, *item).map_err(MalformedError::Section)?;

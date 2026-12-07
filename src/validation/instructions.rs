@@ -706,10 +706,9 @@ impl Validator {
                 let tabletype = Self::table_type_at(module, *tableidx)?;
 
                 // element exists
-                let elems = module.elements.as_deref().unwrap_or(&[]);
-                let elem = elems
-                    .get(elemidx.as_usize())
-                    .ok_or_else(|| IndexValidationError::element(*elemidx, elems.len()))?;
+                let elem = module.elements.get(elemidx.as_usize()).ok_or_else(|| {
+                    IndexValidationError::element(*elemidx, module.elements.len())
+                })?;
 
                 let elemtype = match elem.items {
                     ElementSegmentItems::Functions(_) => RefType::Func,
@@ -721,9 +720,8 @@ impl Validator {
                 }
             }
             Instruction::ElemDrop(idx) => {
-                let count = module.elements.as_ref().map_or(0, Vec::len);
-                if idx.as_usize() >= count {
-                    return Err(IndexValidationError::element(*idx, count).into());
+                if idx.as_usize() >= module.elements.len() {
+                    return Err(IndexValidationError::element(*idx, module.elements.len()).into());
                 }
             }
             Instruction::TableCopy((dstidx, srcidx)) => {

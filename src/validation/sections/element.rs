@@ -17,11 +17,7 @@ use crate::validation::{ValidationError, ValueType};
 /// - If active, the target table exists and its type matches the segment's type
 ///   and the offset expression is constant with type `i32`
 pub(crate) fn validate(ctx: &Context, module: &Module) -> result::Result<(), ValidationError> {
-    let Some(ref elemsec) = module.elements else {
-        return Ok(());
-    };
-
-    for (index, element) in elemsec.iter().enumerate() {
+    for (index, element) in module.elements.iter().enumerate() {
         let rt = match &element.items {
             ElementSegmentItems::Functions(funcs) => {
                 for (f_index, f) in funcs.iter().enumerate() {

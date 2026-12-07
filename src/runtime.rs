@@ -63,32 +63,31 @@ impl Runtime {
             })
             .collect();
 
-        let instr_e = module.elements.as_ref().map_or(vec![], |elemsec| {
-            elemsec
-                .iter()
-                .enumerate()
-                .filter_map(|(i, e)| match &e.mode {
-                    ElementSegmentMode::Active {
-                        table_index,
+        let instr_e: Vec<_> = module
+            .elements
+            .iter()
+            .enumerate()
+            .filter_map(|(i, e)| match &e.mode {
+                ElementSegmentMode::Active {
+                    table_index,
+                    offset,
+                } => {
+                    let n = match &e.items {
+                        ElementSegmentItems::Functions(items) => items.len(),
+                        ElementSegmentItems::Expressions(.., const_expressions) => {
+                            const_expressions.len()
+                        }
+                    };
+                    Some(ElemInit {
                         offset,
-                    } => {
-                        let n = match &e.items {
-                            ElementSegmentItems::Functions(items) => items.len(),
-                            ElementSegmentItems::Expressions(.., const_expressions) => {
-                                const_expressions.len()
-                            }
-                        };
-                        Some(ElemInit {
-                            offset,
-                            len: n,
-                            elemidx: i,
-                            tableidx: table_index.unwrap_or(TableIndex(0)),
-                        })
-                    }
-                    _ => None,
-                })
-                .collect()
-        });
+                        len: n,
+                        elemidx: i,
+                        tableidx: table_index.unwrap_or(TableIndex(0)),
+                    })
+                }
+                _ => None,
+            })
+            .collect();
 
         // Preliminary module instance
         let h = self.module_registry.reserve();
@@ -195,40 +194,38 @@ impl Runtime {
         }
 
         // Init Elements
-        if let Some(elementsec) = &module.elements {
-            for e in elementsec {
-                // Declarative are immediately dropped
-                if matches!(e.mode, ElementSegmentMode::Declarative) {
-                    let a = self.store.elements.alloc(e.reftype(), vec![]);
-                    self.store.elements.drop(a);
-                    mi.elems.push(a);
-                    continue;
-                }
+        for e in &module.elements {
+            // Declarative are immediately dropped
+            if matches!(e.mode, ElementSegmentMode::Declarative) {
+                let a = self.store.elements.alloc(e.reftype(), vec![]);
+                self.store.elements.drop(a);
+                mi.elems.push(a);
+                continue;
+            }
 
-                match &e.items {
-                    ElementSegmentItems::Functions(items) => {
-                        let refs = items
-                            .iter()
-                            .map(|it| Ref::Func(mi.funcs[it.0 as usize]))
-                            .collect::<Vec<_>>();
-                        let a = self.store.elements.alloc(RefType::Func, refs);
-                        mi.elems.push(a);
-                    }
-                    ElementSegmentItems::Expressions(rt, exprs) => {
-                        let refs = exprs
-                            .iter()
-                            .map(|e| {
-                                Self::eval_expression(&self.store, &mi, e)?
-                                    .into_ref_checked(rt)
-                                    .ok_or(RuntimeError::internal("mismatched type"))
-                            })
-                            .collect::<Result<Vec<_>, _>>()?;
-                        let a = self.store.elements.alloc(*rt, refs);
-                        mi.elems.push(a);
-                    }
+            match &e.items {
+                ElementSegmentItems::Functions(items) => {
+                    let refs = items
+                        .iter()
+                        .map(|it| Ref::Func(mi.funcs[it.0 as usize]))
+                        .collect::<Vec<_>>();
+                    let a = self.store.elements.alloc(RefType::Func, refs);
+                    mi.elems.push(a);
+                }
+                ElementSegmentItems::Expressions(rt, exprs) => {
+                    let refs = exprs
+                        .iter()
+                        .map(|e| {
+                            Self::eval_expression(&self.store, &mi, e)?
+                                .into_ref_checked(rt)
+                                .ok_or(RuntimeError::internal("mismatched type"))
+                        })
+                        .collect::<Result<Vec<_>, _>>()?;
+                    let a = self.store.elements.alloc(*rt, refs);
+                    mi.elems.push(a);
                 }
             }
-        };
+        }
 
         // Allocate memories
 
