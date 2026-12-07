@@ -250,16 +250,15 @@ impl Runtime {
         }
 
         // Allocate exports
-        if let Some(exports) = &module.exports {
-            for export in exports {
-                let val = match &export.desc {
-                    ExportDesc::Func(idx) => ExternVal::Func(mi.funcs[idx.as_usize()]),
-                    ExportDesc::Table(idx) => ExternVal::Table(mi.tables[idx.as_usize()]),
-                    ExportDesc::Memory(idx) => ExternVal::Mem(mi.mems[idx.as_usize()]),
-                    ExportDesc::Global(idx) => ExternVal::Global(mi.globals[idx.as_usize()]),
-                };
-                mi.exports.insert(export.name.clone(), val);
-            }
+
+        for export in &module.exports {
+            let val = match &export.desc {
+                ExportDesc::Func(idx) => ExternVal::Func(mi.funcs[idx.as_usize()]),
+                ExportDesc::Table(idx) => ExternVal::Table(mi.tables[idx.as_usize()]),
+                ExportDesc::Memory(idx) => ExternVal::Mem(mi.mems[idx.as_usize()]),
+                ExportDesc::Global(idx) => ExternVal::Global(mi.globals[idx.as_usize()]),
+            };
+            mi.exports.insert(export.name.clone(), val);
         }
 
         // Allocate data

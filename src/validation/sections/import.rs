@@ -2,23 +2,23 @@ use std::{error, fmt, result};
 
 use crate::binary::module::Module;
 use crate::binary::sections::import::ImportDesc;
-use crate::validation::{IndexValidationError, LimitValidationError, ValidationError, Validator};
+use crate::validation::{
+    Context, IndexValidationError, LimitValidationError, ValidationError, Validator,
+};
 
-pub(crate) fn validate(module: &Module) -> result::Result<(), ValidationError> {
+pub(crate) fn validate(ctx: &Context, module: &Module) -> result::Result<(), ValidationError> {
     let Some(ref importsec) = module.imports else {
         return Ok(());
     };
-    let types_len = module.types.as_ref().map(|t| t.len()).unwrap_or(0);
-    let mut mems_count = module.memories.as_ref().map(|t| t.len()).unwrap_or(0);
 
     for (index, i) in importsec.iter().enumerate() {
         match &i.desc {
             ImportDesc::Func(idx) => {
-                if idx.as_usize() >= types_len {
+                if idx.as_usize() >= ctx.types.len() {
                     return Err(ValidationError::Import {
                         index,
                         source: ImportValidationError::UnknownFunctionType(
-                            IndexValidationError::ty(*idx, types_len),
+                            IndexValidationError::ty(*idx, ctx.types.len()),
                         ),
                     });
                 }
@@ -28,14 +28,6 @@ pub(crate) fn validate(module: &Module) -> result::Result<(), ValidationError> {
                     index,
                     source: ImportValidationError::InvalidMemory(e),
                 })?;
-
-                mems_count += 1;
-                if mems_count > 1 {
-                    return Err(ValidationError::Import {
-                        index,
-                        source: ImportValidationError::MultipleMemories,
-                    });
-                }
             }
             _ => (),
         }
@@ -192,49 +184,6 @@ mod tests {
             "expected min_exceeds_max at import index 1, got: {:?}",
             result
         );
-        Ok(())
-    }
-
-    #[test]
-    fn test_import_multiple_memories() -> anyhow::Result<()> {
-        let cases = [
-            (
-                r#"
-                    (module
-                        (import "e" "g" (global i32))
-                        (import "e" "m0" (memory 1))
-                        (import "e" "m1" (memory 1)))
-                "#,
-                2,
-            ),
-            (
-                r#"
-                    (module
-                        (import "e" "g" (global i32))
-                        (import "e" "m" (memory 1))
-                        (memory 1))
-                "#,
-                1,
-            ),
-        ];
-
-        for (wat, expected_index) in cases {
-            let bytes = wat::parse_str(wat)?;
-            let m = decode_bytes(bytes)?;
-            let result = validate_module(&m);
-            assert!(
-                matches!(
-                    result,
-                    Err(ValidationError::Import {
-                        index,
-                        source: ImportValidationError::MultipleMemories,
-                    }) if index == expected_index
-                ),
-                "expected MultipleMemories at import index {}, got: {:?}",
-                expected_index,
-                result
-            );
-        }
         Ok(())
     }
 }

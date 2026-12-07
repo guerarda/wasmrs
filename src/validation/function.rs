@@ -6,7 +6,7 @@ use crate::binary::sections::code::CodeEntry;
 use crate::binary::types::{FuncIndex, FuncType};
 use crate::instructions::Instruction;
 use crate::validation::instructions::InstructionValidationError;
-use crate::validation::{self, IndexValidationError, ValidationError, Validator, ValueType};
+use crate::validation::{Context, IndexValidationError, ValidationError, Validator, ValueType};
 
 impl Validator {
     fn validate_function(
@@ -31,15 +31,13 @@ impl Validator {
     }
 }
 
-pub(crate) fn validate(module: &Module) -> result::Result<(), ValidationError> {
-    let funcsec = module.functions.as_deref().unwrap_or(&[]);
-    let codesec = module.codes.as_deref().unwrap_or(&[]);
+pub(crate) fn validate(ctx: &Context, module: &Module) -> result::Result<(), ValidationError> {
+    let funcsec = module.functions.as_deref().unwrap_or_default();
+    let codesec = module.codes.as_deref().unwrap_or_default();
 
     if funcsec.len() != codesec.len() {
         return Err(ValidationError::FunctionCodeMismatch);
     }
-
-    let declared_refs = validation::collect_declared_function_refs(module);
 
     for (index, (type_idx, entry)) in funcsec.iter().zip(codesec).enumerate() {
         let functype = module
@@ -50,13 +48,13 @@ pub(crate) fn validate(module: &Module) -> result::Result<(), ValidationError> {
                 index: index + module.imported_func_count(),
                 source: FunctionValidationError::UnknownType(IndexValidationError::ty(
                     *type_idx,
-                    module.type_count(),
+                    ctx.types.len(),
                 )),
             })?;
         Validator::default()
-            .validate_function(functype, entry, module, &declared_refs)
+            .validate_function(functype, entry, module, &ctx.refs)
             .map_err(|e| ValidationError::Function {
-                index: index + module.imported_func_count(),
+                index: index + ctx.imported_funcs_count,
                 source: e,
             })?
     }

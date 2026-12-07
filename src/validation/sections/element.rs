@@ -3,7 +3,7 @@ use std::{error, fmt, result};
 use crate::RefType;
 use crate::binary::module::Module;
 use crate::binary::types::TableIndex;
-use crate::validation::{IndexValidationError, Validator, const_expr};
+use crate::validation::{Context, IndexValidationError, const_expr};
 
 use crate::binary::sections::element::{ElementSegmentItems, ElementSegmentMode};
 use crate::validation::const_expr::ConstExpressionValidationError;
@@ -16,7 +16,7 @@ use crate::validation::{ValidationError, ValueType};
 ///   `elemtype`
 /// - If active, the target table exists and its type matches the segment's type
 ///   and the offset expression is constant with type `i32`
-pub(crate) fn validate(module: &Module) -> result::Result<(), ValidationError> {
+pub(crate) fn validate(ctx: &Context, module: &Module) -> result::Result<(), ValidationError> {
     let Some(ref elemsec) = module.elements else {
         return Ok(());
     };
@@ -25,7 +25,7 @@ pub(crate) fn validate(module: &Module) -> result::Result<(), ValidationError> {
         let rt = match &element.items {
             ElementSegmentItems::Functions(funcs) => {
                 for (f_index, f) in funcs.iter().enumerate() {
-                    Validator::func_type_at(module, *f).map_err(|e| ValidationError::Element {
+                    ctx.func_at(*f).map_err(|e| ValidationError::Element {
                         index,
                         source: ElementValidationError::UnknownFunction {
                             index: f_index,
@@ -38,7 +38,7 @@ pub(crate) fn validate(module: &Module) -> result::Result<(), ValidationError> {
             ElementSegmentItems::Expressions(rt, exprs) => {
                 let expected = &[ValueType::from(*rt)];
                 for (expr_index, expr) in exprs.iter().enumerate() {
-                    const_expr::validate(module, expr, expected).map_err(|e| {
+                    const_expr::validate(ctx, expr, expected).map_err(|e| {
                         ValidationError::Element {
                             index,
                             source: ElementValidationError::InvalidInitExpression {
@@ -58,11 +58,10 @@ pub(crate) fn validate(module: &Module) -> result::Result<(), ValidationError> {
         } = &element.mode
         {
             let idx = table_index.unwrap_or(TableIndex::ZERO);
-            let table_type =
-                Validator::table_type_at(module, idx).map_err(|e| ValidationError::Element {
-                    index,
-                    source: ElementValidationError::UnknownTable(e),
-                })?;
+            let table_type = ctx.table_at(idx).map_err(|e| ValidationError::Element {
+                index,
+                source: ElementValidationError::UnknownTable(e),
+            })?;
 
             if table_type.elemtype != rt {
                 return Err(ValidationError::Element {
@@ -74,7 +73,7 @@ pub(crate) fn validate(module: &Module) -> result::Result<(), ValidationError> {
                 });
             }
 
-            const_expr::validate(module, offset, &[ValueType::I32]).map_err(|e| {
+            const_expr::validate(ctx, offset, &[ValueType::I32]).map_err(|e| {
                 ValidationError::Element {
                     index,
                     source: ElementValidationError::InvalidOffset(e),

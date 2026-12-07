@@ -3,20 +3,17 @@ use std::{error, fmt, result};
 
 use crate::binary::module::Module;
 use crate::binary::sections::export::ExportDesc;
-use crate::validation::{IndexSpace, IndexValidationError, ValidationError};
+use crate::validation::{Context, IndexSpace, IndexValidationError, ValidationError};
 
-pub(crate) fn validate(module: &Module) -> result::Result<(), ValidationError> {
-    let Some(ref exportsec) = module.exports else {
-        return Ok(());
-    };
+pub(crate) fn validate(ctx: &Context, module: &Module) -> result::Result<(), ValidationError> {
     let mut names: HashSet<String> = HashSet::new();
 
-    let func_count = module.func_count();
-    let table_count = module.table_count();
-    let mem_count = module.memory_count();
-    let global_count = module.global_count();
+    let func_count = ctx.funcs.len();
+    let table_count = ctx.tables.len();
+    let mem_count = ctx.mems.len();
+    let global_count = ctx.globals.len();
 
-    for (index, e) in exportsec.iter().enumerate() {
+    for (index, e) in module.exports.iter().enumerate() {
         if !names.insert(e.name.clone()) {
             return Err(ValidationError::Export {
                 index,

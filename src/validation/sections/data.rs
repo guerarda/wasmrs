@@ -3,25 +3,25 @@ use std::{error, fmt, result};
 use crate::binary::module::Module;
 use crate::binary::sections::data::DataSegmentMode;
 use crate::validation::const_expr::ConstExpressionValidationError;
-use crate::validation::{IndexValidationError, ValidationError, ValueType, const_expr};
+use crate::validation::{Context, IndexValidationError, ValidationError, ValueType, const_expr};
 
-pub(crate) fn validate(module: &Module) -> result::Result<(), ValidationError> {
+pub(crate) fn validate(ctx: &Context, module: &Module) -> result::Result<(), ValidationError> {
     let Some(ref datasec) = module.data else {
         return Ok(());
     };
 
-    let mem_count = module.memory_count();
     for (index, d) in datasec.iter().enumerate() {
         if let DataSegmentMode::Active { mem_index, offset } = &d.mode {
-            if (mem_index.as_usize()) >= mem_count {
+            if (mem_index.as_usize()) >= ctx.mems.len() {
                 return Err(ValidationError::Data {
                     index,
                     source: DataValidationError::InvalidMemory(IndexValidationError::memory(
-                        *mem_index, mem_count,
+                        *mem_index,
+                        ctx.mems.len(),
                     )),
                 });
             }
-            const_expr::validate(module, offset, &[ValueType::I32]).map_err(|e| {
+            const_expr::validate(ctx, offset, &[ValueType::I32]).map_err(|e| {
                 ValidationError::Data {
                     index,
                     source: DataValidationError::InvalidOffset(e),

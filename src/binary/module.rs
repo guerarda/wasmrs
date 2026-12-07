@@ -139,7 +139,7 @@ pub struct Module {
     pub(crate) tables: Option<TableSection>,
     pub(crate) memories: Option<MemorySection>,
     pub(crate) globals: Option<GlobalSection>,
-    pub(crate) exports: Option<ExportSection>,
+    pub(crate) exports: ExportSection,
     pub(crate) elements: Option<ElementSection>,
     pub(crate) start: Option<StartSection>,
     pub(crate) data_count: Option<DataCountSection>,
@@ -162,8 +162,6 @@ impl Module {
     }
 
     impl_import_count_kind!(imported_func_count, Func, functions);
-    impl_import_count_kind!(imported_memory_count, Mem, memories);
-    impl_import_count_kind!(imported_global_count, Global, globals);
 
     fn from_bytes(bytes: Vec<u8>) -> Self {
         Module {
@@ -177,7 +175,7 @@ impl Module {
             tables: None,
             memories: None,
             globals: None,
-            exports: None,
+            exports: vec![],
             elements: None,
             start: None,
             data_count: None,
@@ -324,8 +322,7 @@ pub fn decode_bytes(bytes: Vec<u8>) -> result::Result<Module, MalformedError> {
                     Some(decode_section(&mut reader, *item).map_err(MalformedError::Section)?);
             }
             SectionId::Export => {
-                m.exports =
-                    Some(decode_section(&mut reader, *item).map_err(MalformedError::Section)?);
+                m.exports = decode_section(&mut reader, *item).map_err(MalformedError::Section)?;
             }
             SectionId::Start => {
                 m.start = Some(

@@ -1,29 +1,29 @@
 use std::{error, fmt, result};
 
 use crate::binary::module::Module;
-use crate::validation::{LimitValidationError, ValidationError, Validator};
+use crate::validation::{Context, LimitValidationError, ValidationError, Validator};
 
 /// Validate the Memory section of a Module
 ///
 /// - At most, one memory is defined. Imported memories count
 /// - Each memory's limit is valid
-pub(crate) fn validate(module: &Module) -> result::Result<(), ValidationError> {
+pub(crate) fn validate(ctx: &Context, module: &Module) -> result::Result<(), ValidationError> {
     let Some(ref memsec) = module.memories else {
         return Ok(());
     };
 
-    if memsec.len() > 1 {
+    for (index, mem) in memsec.iter().enumerate() {
+        Validator::validate_memory_limit(mem).map_err(|e| ValidationError::Memory {
+            index: index + ctx.imported_mems_count,
+            source: MemoryValidationError::InvalidLimit(e),
+        })?;
+    }
+
+    if ctx.mems.len() > 1 {
         return Err(ValidationError::Memory {
             index: 1,
             source: MemoryValidationError::MultipleMemories,
         });
-    }
-
-    for (index, mem) in memsec.iter().enumerate() {
-        Validator::validate_memory_limit(mem).map_err(|e| ValidationError::Memory {
-            index: index + module.imported_memory_count(),
-            source: MemoryValidationError::InvalidLimit(e),
-        })?;
     }
 
     Ok(())
@@ -140,10 +140,84 @@ mod tests {
     }
 
     #[test]
+    fn test_memory_error_index_includes_imports() -> anyhow::Result<()> {
+        let wat = r#"
+            (module
+                (import "e" "m" (memory 1))
+                (memory 2 1))
+        "#;
+        let bytes = wat::parse_str(wat)?;
+        let m = decode_bytes(bytes)?;
+        let result = validate_module(&m);
+        assert!(
+            matches!(
+                result,
+                Err(ValidationError::Memory {
+                    index: 1,
+                    source: MemoryValidationError::InvalidLimit(
+                        LimitValidationError::MinExceedsMax(2, 1)
+                    )
+                })
+            ),
+            "expected MinExceedsMax at memory index 1 after imported memory, got: {:?}",
+            result
+        );
+        Ok(())
+    }
+
+    #[test]
     fn test_memory_multiple_memories() -> anyhow::Result<()> {
         let wat = r#"
             (module
                 (memory 1)
+                (memory 1))
+        "#;
+        let bytes = wat::parse_str(wat)?;
+        let m = decode_bytes(bytes)?;
+        let result = validate_module(&m);
+        assert!(
+            matches!(
+                result,
+                Err(ValidationError::Memory {
+                    index: 1,
+                    source: MemoryValidationError::MultipleMemories,
+                })
+            ),
+            "expected MultipleMemories at memory index 1, got: {:?}",
+            result
+        );
+        Ok(())
+    }
+
+    #[test]
+    fn test_memory_multiple_imported_memories() -> anyhow::Result<()> {
+        let wat = r#"
+            (module
+                (import "e" "m0" (memory 1))
+                (import "e" "m1" (memory 1)))
+        "#;
+        let bytes = wat::parse_str(wat)?;
+        let m = decode_bytes(bytes)?;
+        let result = validate_module(&m);
+        assert!(
+            matches!(
+                result,
+                Err(ValidationError::Memory {
+                    index: 1,
+                    source: MemoryValidationError::MultipleMemories,
+                })
+            ),
+            "expected MultipleMemories at memory index 1, got: {:?}",
+            result
+        );
+        Ok(())
+    }
+
+    #[test]
+    fn test_memory_imported_and_defined() -> anyhow::Result<()> {
+        let wat = r#"
+            (module
+                (import "e" "m" (memory 1))
                 (memory 1))
         "#;
         let bytes = wat::parse_str(wat)?;

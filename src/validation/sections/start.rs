@@ -1,14 +1,14 @@
 use std::{error, fmt, result};
 
-use crate::validation::{IndexValidationError, ValidationError, Validator};
+use crate::validation::{Context, IndexValidationError, ValidationError};
 use crate::{FuncType, Module};
 
-pub(crate) fn validate(module: &Module) -> result::Result<(), ValidationError> {
+pub(crate) fn validate(ctx: &Context, module: &Module) -> result::Result<(), ValidationError> {
     let Some(ref startsec) = module.start else {
         return Ok(());
     };
 
-    let functype = Validator::func_type_at(module, startsec.0).map_err(|e| {
+    let functype = ctx.func_at(startsec.0).map_err(|e| {
         ValidationError::StartFunction(StartFunctionValidationError::UnknownFunction(e))
     })?;
 

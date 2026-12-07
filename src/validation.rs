@@ -7,8 +7,7 @@ use sections::memory::MemoryValidationError;
 use sections::table::TableValidationError;
 
 use crate::binary::module::Module;
-use crate::binary::sections::data::DataSegment;
-use crate::binary::sections::element::{ElementSegment, ElementSegmentItems};
+use crate::binary::sections::element::ElementSegmentItems;
 use crate::binary::sections::export::ExportDesc;
 use crate::binary::sections::global::GlobalType;
 use crate::binary::sections::import::ImportDesc;
@@ -114,17 +113,14 @@ struct Context<'a> {
     mems: Vec<&'a MemType>,
     globals: Vec<&'a GlobalType>,
 
-    /// Sections without imports
-    elements: &'a [ElementSegment],
-    datas: &'a [DataSegment],
-    start: Option<FuncIndex>,
-
-    /// Indices taht have been declared for target by ref.func
+    /// Indices that have been declared for target by ref.func
     refs: HashSet<FuncIndex>,
 
     /// Number of imported entries
-    imported_globals: usize,
-    imported_funcs: usize,
+    imported_funcs_count: usize,
+    imported_tables_count: usize,
+    imported_mems_count: usize,
+    imported_globals_count: usize,
 }
 
 impl<'a> Context<'a> {
@@ -144,42 +140,88 @@ impl<'a> Context<'a> {
                 ImportDesc::Global(gt) => globals.push(gt),
             }
         }
+        let imported_funcs_count = funcs.len();
+        let imported_tables_count = tables.len();
+        let imported_mems_count = mems.len();
+        let imported_globals_count = globals.len();
+
         funcs.extend(module.functions.iter().flatten());
         tables.extend(module.tables.iter().flatten().map(|t| &t.tabletype));
         mems.extend(module.memories.iter().flatten());
         globals.extend(module.globals.iter().flatten().map(|g| &g.gt));
 
-        let imported_funcs = funcs.len();
-        let imported_globals = globals.len();
-
         Self {
-            types: module.types.as_deref().unwrap_or(&[]),
+            types: module.types.as_deref().unwrap_or_default(),
             funcs,
             tables,
             mems,
             globals,
-            elements: module.elements.as_deref().unwrap_or(&[]),
-            datas: module.data.as_deref().unwrap_or(&[]),
-            start: module.start.map(|s| s.0),
             refs: collect_declared_function_refs(module),
-            imported_globals,
-            imported_funcs,
+            imported_funcs_count,
+            imported_tables_count,
+            imported_mems_count,
+            imported_globals_count,
         }
+    }
+
+    fn type_at(&self, idx: TypeIndex) -> result::Result<&FuncType, IndexValidationError> {
+        self.types
+            .get(idx.as_usize())
+            .ok_or_else(|| IndexValidationError::ty(idx, self.types.len()))
+    }
+
+    fn func_at(&self, idx: FuncIndex) -> result::Result<&FuncType, IndexValidationError> {
+        let ti = self
+            .funcs
+            .get(idx.as_usize())
+            .ok_or_else(|| IndexValidationError::function(idx, self.funcs.len()))?;
+
+        self.type_at(*ti)
+    }
+
+    fn table_at(&self, idx: TableIndex) -> result::Result<&TableType, IndexValidationError> {
+        self.tables
+            .get(idx.as_usize())
+            .copied()
+            .ok_or_else(|| IndexValidationError::table(idx, self.tables.len()))
+    }
+
+    fn mem_at(&self, idx: MemIndex) -> result::Result<&MemType, IndexValidationError> {
+        self.mems
+            .get(idx.as_usize())
+            .copied()
+            .ok_or_else(|| IndexValidationError::memory(idx, self.mems.len()))
+    }
+
+    fn global_at(&self, idx: GlobalIndex) -> result::Result<&GlobalType, IndexValidationError> {
+        self.globals
+            .get(idx.as_usize())
+            .copied()
+            .ok_or_else(|| IndexValidationError::global(idx, self.globals.len()))
+    }
+
+    fn imported_global_at(
+        &self,
+        idx: GlobalIndex,
+    ) -> result::Result<&GlobalType, IndexValidationError> {
+        self.globals[..self.imported_globals_count]
+            .get(idx.as_usize())
+            .copied()
+            .ok_or_else(|| IndexValidationError::global(idx, self.imported_globals_count))
     }
 }
 
 // Gather the indeices that have been declared for reference
 fn collect_declared_function_refs(module: &Module) -> HashSet<FuncIndex> {
     // Scan exports, element segments and global, table initializers
-    let mut refs: HashSet<FuncIndex> = Default::default();
+    let mut refs: HashSet<FuncIndex> = HashSet::new();
 
-    if let Some(ref exportsec) = module.exports {
-        for e in exportsec {
-            if let ExportDesc::Func(idx) = e.desc {
-                refs.insert(idx);
-            }
+    for e in &module.exports {
+        if let ExportDesc::Func(idx) = e.desc {
+            refs.insert(idx);
         }
     }
+
     if let Some(ref elemsec) = module.elements {
         for e in elemsec {
             match &e.items {
@@ -537,15 +579,17 @@ impl Validator {
     }
 
     fn validate_module(module: &Module) -> result::Result<(), ValidationError> {
-        sections::table::validate(module)?;
-        sections::memory::validate(module)?;
-        sections::element::validate(module)?;
-        sections::import::validate(module)?;
-        sections::data::validate(module)?;
-        sections::global::validate(module)?;
-        sections::export::validate(module)?;
-        sections::start::validate(module)?;
-        function::validate(module)?;
+        let ctx = Context::new(module);
+
+        sections::table::validate(&ctx, module)?;
+        sections::memory::validate(&ctx, module)?;
+        sections::element::validate(&ctx, module)?;
+        sections::import::validate(&ctx, module)?;
+        sections::data::validate(&ctx, module)?;
+        sections::global::validate(&ctx, module)?;
+        sections::export::validate(&ctx, module)?;
+        sections::start::validate(&ctx, module)?;
+        function::validate(&ctx, module)?;
         Ok(())
     }
 }

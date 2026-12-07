@@ -2,7 +2,7 @@ use std::{error, fmt, result};
 
 use crate::binary::module::Module;
 use crate::validation::const_expr::{self, ConstExpressionValidationError};
-use crate::validation::{LimitValidationError, ValidationError, ValueType};
+use crate::validation::{Context, LimitValidationError, ValidationError, ValueType};
 
 /// Validate the Table section of a Module
 ///
@@ -11,7 +11,7 @@ use crate::validation::{LimitValidationError, ValidationError, ValueType};
 /// - If present, the init expression is constant and has the type `elemtype`
 /// - If missing, stands for `ref.null` which is always valid, as every
 ///   supported reference type is nullable
-pub(crate) fn validate(module: &Module) -> result::Result<(), ValidationError> {
+pub(crate) fn validate(ctx: &Context, module: &Module) -> result::Result<(), ValidationError> {
     let Some(ref tablesec) = module.tables else {
         return Ok(());
     };
@@ -23,7 +23,7 @@ pub(crate) fn validate(module: &Module) -> result::Result<(), ValidationError> {
             && l.min > max
         {
             return Err(ValidationError::Table {
-                index,
+                index: index + ctx.imported_tables_count,
                 source: TableValidationError::InvalidLimit(LimitValidationError::MinExceedsMax(
                     l.min, max,
                 )),
@@ -33,11 +33,12 @@ pub(crate) fn validate(module: &Module) -> result::Result<(), ValidationError> {
         // Validate that the expression, if present is a valid const
         // expression and evaluate to the table's declared type
         if let Some(expr) = &table.expr {
-            const_expr::validate(module, expr, &[ValueType::from(table.tabletype.elemtype)])
-                .map_err(|e| ValidationError::Table {
-                    index,
+            const_expr::validate(ctx, expr, &[ValueType::from(table.tabletype.elemtype)]).map_err(
+                |e| ValidationError::Table {
+                    index: index + ctx.imported_tables_count,
                     source: TableValidationError::InvalidConstExpression(e),
-                })?;
+                },
+            )?;
         }
     }
     Ok(())
@@ -96,6 +97,32 @@ mod tests {
                 })
             ),
             "expected MinExceedsMax, got: {:?}",
+            result
+        );
+        Ok(())
+    }
+
+    #[test]
+    fn test_table_error_index_includes_imports() -> anyhow::Result<()> {
+        let wat = r#"
+            (module
+                (import "e" "t" (table 1 funcref))
+                (table 2 1 funcref))
+        "#;
+        let bytes = wat::parse_str(wat)?;
+        let m = decode_bytes(bytes)?;
+        let result = validate_module(&m);
+        assert!(
+            matches!(
+                result,
+                Err(ValidationError::Table {
+                    index: 1,
+                    source: TableValidationError::InvalidLimit(
+                        LimitValidationError::MinExceedsMax(2, 1)
+                    )
+                })
+            ),
+            "expected MinExceedsMax at table index 1 after imported table, got: {:?}",
             result
         );
         Ok(())

@@ -1,18 +1,16 @@
 use std::{error, fmt, result};
 
-use crate::binary::module::Module;
-use crate::binary::sections::import::ImportDesc;
 use crate::binary::types::ConstExpression;
 use crate::instructions::Instruction;
 use crate::validation::instructions::InstructionValidationError;
-use crate::validation::{IndexValidationError, ValueType};
+use crate::validation::{Context, IndexValidationError, ValueType};
 use crate::{MutabilityFlag, RefType};
 
 /// Validates that `expr` is constant and evaluates to the expected type. Also
 /// enforces that global.get instructions only refer to allowed globals
 /// Imported, immutable globals onlyand imported only for Tables.
 pub(super) fn validate(
-    module: &Module,
+    ctx: &Context,
     expr: &ConstExpression,
     expected: &[ValueType],
 ) -> result::Result<(), ConstExpressionValidationError> {
@@ -25,31 +23,23 @@ pub(super) fn validate(
             Instruction::F64Const(_) => stack.push(ValueType::F64),
             Instruction::RefNull(rt) => stack.push(ValueType::Ref(*rt)),
             Instruction::RefFunc(idx) => {
-                if idx.as_usize() >= module.func_count() {
+                if idx.as_usize() >= ctx.funcs.len() {
                     return Err(ConstExpressionValidationError::Instruction {
                         index: i,
                         name: inst.name(),
-                        source: IndexValidationError::function(*idx, module.func_count()).into(),
+                        source: IndexValidationError::function(*idx, ctx.funcs.len()).into(),
                     });
                 }
                 stack.push(ValueType::Ref(RefType::Func))
             }
             Instruction::GlobalGet(idx) => {
-                let gt = module
-                    .imports
-                    .iter()
-                    .flatten()
-                    .filter_map(|imp| match &imp.desc {
-                        ImportDesc::Global(gt) => Some(gt),
-                        _ => None,
-                    })
-                    .nth(idx.0 as usize)
-                    .ok_or_else(|| ConstExpressionValidationError::Instruction {
+                let gt = ctx.imported_global_at(*idx).map_err(|e| {
+                    ConstExpressionValidationError::Instruction {
                         index: i,
                         name: inst.name(),
-                        source: IndexValidationError::global(*idx, module.imported_global_count())
-                            .into(),
-                    })?;
+                        source: e.into(),
+                    }
+                })?;
 
                 if matches!(gt.mutflag, MutabilityFlag::Const) {
                     stack.push(ValueType::from(gt.type_));
