@@ -22,8 +22,7 @@ fn block_type(
         BlockType::Index(idx) => {
             let t = &module
                 .types
-                .as_ref()
-                .and_then(|t| t.get(idx.as_usize()))
+                .get(idx.as_usize())
                 .ok_or_else(|| IndexValidationError::ty(*idx, module.type_count()))?;
 
             (

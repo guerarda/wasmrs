@@ -133,7 +133,7 @@ pub struct Module {
     sections: Vec<SectionInfo>,
 
     customs: Vec<CustomSection>,
-    pub(crate) types: Option<TypeSection>,
+    pub(crate) types: TypeSection,
     pub(crate) imports: ImportSection,
     pub(crate) functions: Option<FunctionSection>,
     pub(crate) tables: TableSection,
@@ -157,7 +157,7 @@ impl Module {
 
     #[deprecated]
     pub fn type_count(&self) -> usize {
-        self.types.as_ref().map_or(0, |types| types.len())
+        self.types.len()
     }
 
     #[deprecated]
@@ -298,8 +298,7 @@ pub fn decode_bytes(bytes: Vec<u8>) -> result::Result<Module, MalformedError> {
                 );
             }
             SectionId::Type => {
-                m.types =
-                    Some(decode_section(&mut reader, *item).map_err(MalformedError::Section)?);
+                m.types = decode_section(&mut reader, *item).map_err(MalformedError::Section)?;
             }
             SectionId::Import => {
                 m.imports = decode_section(&mut reader, *item).map_err(MalformedError::Section)?;
@@ -515,8 +514,7 @@ mod tests {
         .concat();
 
         let m = decode_bytes(bytes)?;
-        assert!(m.types.is_some());
-        assert_eq!(m.types.unwrap().len(), 1);
+        assert_eq!(m.types.len(), 1);
 
         Ok(())
     }

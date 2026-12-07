@@ -105,8 +105,7 @@ impl Runtime {
                     let func = self.store.functions.get(*addr);
                     let expected = module
                         .types
-                        .as_ref()
-                        .and_then(|t| t.get(idx.as_usize()))
+                        .get(idx.as_usize())
                         .expect("type index within bound");
 
                     if func.ftype != *expected {
@@ -159,7 +158,7 @@ impl Runtime {
         }
 
         // Register functions
-        if let (Some(funcsec), Some(typesec)) = (&module.functions, &module.types) {
+        if let (Some(funcsec), typesec) = (&module.functions, &module.types) {
             for (code, typeidx) in module.codes.iter().zip(funcsec) {
                 let ftype = typesec[typeidx.as_usize()].clone();
                 let a = self.store.functions.alloc(h, ftype, code, *typeidx);
@@ -168,7 +167,7 @@ impl Runtime {
         }
 
         // Alloc and init types
-        mi.types = module.types.clone().unwrap_or_default();
+        mi.types = module.types.clone();
 
         // Init Globals
         for g in &module.globals {

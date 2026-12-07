@@ -149,7 +149,7 @@ impl<'a> Context<'a> {
         globals.extend(module.globals.iter().map(|g| &g.gt));
 
         Self {
-            types: module.types.as_deref().unwrap_or_default(),
+            types: &module.types,
             funcs,
             tables,
             mems,
@@ -456,8 +456,7 @@ impl Validator {
     fn type_at(module: &Module, idx: TypeIndex) -> result::Result<&FuncType, IndexValidationError> {
         module
             .types
-            .as_ref()
-            .and_then(|types| types.get(idx.as_usize()))
+            .get(idx.as_usize())
             .ok_or_else(|| IndexValidationError::ty(idx, module.type_count()))
     }
 
