@@ -60,7 +60,6 @@ impl From<&ValType> for ValueType {
     fn from(value: &ValType) -> Self {
         match value {
             ValType::Ref(rt) => Self::Ref(*rt),
-            ValType::V128 => Self::V128,
             ValType::F64 => Self::F64,
             ValType::F32 => Self::F32,
             ValType::I64 => Self::I64,

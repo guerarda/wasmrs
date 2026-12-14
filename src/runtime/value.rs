@@ -75,7 +75,6 @@ impl From<ValType> for Value {
             ValType::I64 => Value::I64(0),
             ValType::F32 => Value::F32(0.0),
             ValType::F64 => Value::F64(0.0),
-            ValType::V128 => unimplemented!(),
             ValType::Ref(rt) => Value::Ref(Ref::Null(rt)),
         }
     }

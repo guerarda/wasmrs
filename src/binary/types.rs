@@ -142,8 +142,6 @@ impl fmt::Display for RefType {
 pub enum ValType {
     Ref(RefType),
 
-    V128 = 0x7b,
-
     F64 = 0x7c,
     F32 = 0x7d,
     I64 = 0x7e,
@@ -154,7 +152,6 @@ impl ValType {
     pub fn size_bytes(&self) -> u32 {
         match self {
             Self::Ref(_) => unreachable!(),
-            Self::V128 => 16,
             Self::F64 | Self::I64 => 8,
             Self::F32 | Self::I32 => 4,
         }
@@ -170,7 +167,6 @@ impl TryFrom<u8> for ValType {
             0x7e => Ok(ValType::I64),
             0x7d => Ok(ValType::F32),
             0x7c => Ok(ValType::F64),
-            0x7b => Ok(ValType::V128),
             0x70 | 0x6f => Ok(RefType::try_from(value)?.into()),
             _ => Err(InvalidEnumValueError {
                 value,
@@ -196,7 +192,6 @@ impl fmt::Display for ValType {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         match &self {
             Self::Ref(rt) => write!(f, "ref.{rt}"),
-            Self::V128 => write!(f, "v128"),
             Self::F64 => write!(f, "f64"),
             Self::F32 => write!(f, "f32"),
             Self::I64 => write!(f, "i64"),
