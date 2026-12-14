@@ -197,8 +197,7 @@ impl<'a> ModuleReader<'a> {
                 }));
             }
 
-            if let Some(prev) = v.last()
-                && prev.id != SectionId::Custom
+            if let Some(prev) = v.iter().rev().find(|s| s.id != SectionId::Custom)
                 && info.id != SectionId::Custom
                 && info.id.order() < prev.id.order()
             {
@@ -743,6 +742,33 @@ mod tests {
 
         let m = decode_bytes(bytes);
         assert!(m.is_err());
+
+        Ok(())
+    }
+
+    #[test]
+    fn test_out_of_order_section_after_custom() -> anyhow::Result<()> {
+        let bytes = [
+            b"\0asm\x01\x00\x00\x00" as &[u8],
+            b"\x01\x01\x00",     // Type section(1), 0 entries
+            b"\x03\x01\x00",     // Function section(3), 0 entries
+            b"\x0b\x01\x00",     // Data section(11), 0 entries
+            b"\x00\x02\x01\x61", // Custom section(0), name "a"
+            b"\x0a\x01\x00",     // Code section(10), 0 entries, must precede Data
+        ]
+        .concat();
+
+        let result = decode_bytes(bytes);
+        assert!(
+            matches!(
+                &result,
+                Err(MalformedError::SectionOrder {
+                    id: SectionId::Code,
+                    ..
+                })
+            ),
+            "expected section order error, got: {result:?}"
+        );
 
         Ok(())
     }
