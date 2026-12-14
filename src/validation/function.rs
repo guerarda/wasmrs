@@ -44,7 +44,7 @@ pub(crate) fn validate(ctx: &Context, module: &Module) -> result::Result<(), Val
             })?;
 
         Validator::default()
-            .validate_function(functype, entry, module, &ctx)
+            .validate_function(functype, entry, module, ctx)
             .map_err(|e| ValidationError::Function {
                 index: index + ctx.imported_funcs_count,
                 source: e,
