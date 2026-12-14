@@ -3,14 +3,24 @@ use wasmrs::runtime::Runtime;
 
 fn main() -> anyhow::Result<()> {
     let args: Vec<String> = std::env::args().collect();
-    if args.len() != 2 {
+    let [_, cmd, path] = args.as_slice() else {
         eprintln!("Usage: {} <input.wasm>", args[0]);
         std::process::exit(1);
-    }
-    let bytes = fs::read(&args[1])?;
+    };
 
-    let mut runtime = Runtime::default();
-    let _ = runtime.load_module(&bytes)?;
+    let bytes = fs::read(path)?;
+
+    match cmd.as_str() {
+        "run" => {
+            Runtime::default().load_module(&bytes)?;
+        }
+        "validate" => {
+            let m = wasmrs::parse_module(&bytes)?;
+            wasmrs::validate_module(&m)?;
+            println!("{path}: valid");
+        }
+        _ => anyhow::bail!("unknown command: {cmd}"),
+    }
 
     Ok(())
 }

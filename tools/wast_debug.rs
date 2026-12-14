@@ -53,6 +53,7 @@ fn main() -> Result<()> {
     let line = line + 1;
     let kind = directive_kind(&wast.directives[n]);
     let source = directive_text(&wast.directives, n, &contents);
+    let cmd = command(&wast.directives[n]);
 
     let target_idx = resolve(&wast.directives, n)?;
     let bytes = encode_directive(&mut wast.directives[target_idx])?;
@@ -71,12 +72,9 @@ fn main() -> Result<()> {
         .unwrap_or("module");
     let out = PathBuf::from(format!("target/wast-debug/{stem}-{n}.wasm"));
     fs::create_dir_all(out.parent().unwrap())?;
-    if !out.exists() {
-        fs::write(&out, &bytes).with_context(|| format!("failed to write {}", out.display()))?;
-        println!("wrote {} ({} bytes)", out.display(), bytes.len());
-    } else {
-        println!("cached {} ({} bytes)", out.display(), bytes.len());
-    }
+    fs::write(&out, &bytes).with_context(|| format!("failed to write {}", out.display()))?;
+    println!("wrote {} ({} bytes)", out.display(), bytes.len());
+    println!("command: {cmd}");
 
     if no_run {
         return Ok(());
@@ -89,6 +87,7 @@ fn main() -> Result<()> {
             "--bin",
             "wasmrs",
             "--",
+            cmd,
             out.to_str().unwrap(),
         ])
         .status()
@@ -137,6 +136,13 @@ fn directive_kind(d: &WastDirective<'_>) -> &'static str {
         WastDirective::AssertSuspension { .. } => "AssertSuspension",
         WastDirective::Wait { .. } => "Wait",
         WastDirective::Thread(_) => "Thread",
+    }
+}
+
+fn command(d: &WastDirective<'_>) -> &'static str {
+    match d {
+        WastDirective::AssertInvalid { .. } | WastDirective::AssertMalformed { .. } => "validate",
+        _ => "run",
     }
 }
 

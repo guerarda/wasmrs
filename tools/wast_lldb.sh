@@ -14,8 +14,10 @@ n="$2"
 repo=$(cd "$(dirname "$0")/.." && pwd)
 cd "$repo"
 
-cargo run --quiet --bin wast_debug --features spec-tests -- \
-    --no-run "$wast" "$n"
+out=$(cargo run --quiet --bin wast_debug --features spec-tests -- \
+    --no-run "$wast" "$n")
+printf '%s\n' "$out"
+cmd=$(printf '%s\n' "$out" | sed -n 's/^command: //p')
 
 stem=$(basename "$wast" .wast)
 cache="$repo/target/wast-debug/$stem-$n.wasm"
@@ -25,4 +27,4 @@ sysroot=$(rustc --print sysroot)
 exec /Library/Developer/CommandLineTools/usr/bin/lldb \
     --one-line-before-file "command script import $sysroot/lib/rustlib/etc/lldb_lookup.py" \
     --source-before-file "$sysroot/lib/rustlib/etc/lldb_commands" \
-    -- "$repo/target/debug/wasmrs" "$cache"
+    -- "$repo/target/debug/wasmrs" "$cmd" "$cache"
