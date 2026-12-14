@@ -583,6 +583,53 @@ mod tests {
     }
 
     #[test]
+    fn test_data_count_section_trailing_bytes() -> anyhow::Result<()> {
+        // fuzz crash-fec501e68d8821eb9e67cbb6c6498bd860179548
+        let bytes = [
+            b"\0asm\x01\x00\x00\x00" as &[u8],
+            b"\x0c\x07",                 // Data Count section(12), 7 bytes
+            b"\x00",                     // u32(0)
+            b"\x60\x02\x7f\xff\xfd\x0b", // 6 trailing bytes
+        ]
+        .concat();
+
+        let result = decode_bytes(bytes);
+        assert!(
+            matches!(
+                &result,
+                Err(MalformedError::Section(error))
+                    if matches!(error.kind.as_ref(), SectionErrorKind::SectionSizeMismatch { .. })
+            ),
+            "expected section size mismatch, got: {result:?}"
+        );
+
+        Ok(())
+    }
+
+    #[test]
+    fn test_start_section_trailing_bytes() -> anyhow::Result<()> {
+        let bytes = [
+            b"\0asm\x01\x00\x00\x00" as &[u8],
+            b"\x08\x02", // Start section(8), 2 bytes
+            b"\x00",     // FuncIndex(0)
+            b"\x00",     // 1 trailing byte
+        ]
+        .concat();
+
+        let result = decode_bytes(bytes);
+        assert!(
+            matches!(
+                &result,
+                Err(MalformedError::Section(error))
+                    if matches!(error.kind.as_ref(), SectionErrorKind::SectionSizeMismatch { .. })
+            ),
+            "expected section size mismatch, got: {result:?}"
+        );
+
+        Ok(())
+    }
+
+    #[test]
     fn test_decode_data_section() -> anyhow::Result<()> {
         // Test passive data segments (flag 0x01)
         let bytes = [

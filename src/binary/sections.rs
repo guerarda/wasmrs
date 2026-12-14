@@ -182,6 +182,7 @@ pub enum SectionErrorKind {
     ElementSection(ElementSectionReadError),
     DataSection(DataSectionReadError),
     DataCountSection(ReadError),
+    StartSection(ReadError),
 }
 
 impl Display for SectionErrorKind {
@@ -208,6 +209,7 @@ impl Display for SectionErrorKind {
             Self::CodeSection(_) => write!(f, "reading code entry"),
             Self::DataSection(_) => write!(f, "reading data segment"),
             Self::DataCountSection(_) => write!(f, "reading the data count"),
+            Self::StartSection(_) => write!(f, "reading start section"),
         }
     }
 }
@@ -231,6 +233,7 @@ impl error::Error for SectionErrorKind {
             Self::CodeSection(e) => Some(e),
             Self::DataSection(e) => Some(e),
             Self::DataCountSection(e) => Some(e),
+            Self::StartSection(e) => Some(e),
         }
     }
 }

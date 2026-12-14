@@ -13,9 +13,21 @@ pub fn decode_start_section(
     info: SectionInfo,
 ) -> result::Result<StartSection, SectionError> {
     let count: u32 = reader.read().map_err(|e| SectionError {
-        kind: Box::new(SectionErrorKind::DataCountSection(e)),
+        kind: Box::new(SectionErrorKind::StartSection(e)),
         info,
         idx: None,
     })?;
+
+    if !reader.is_exhausted() {
+        return Err(SectionError {
+            kind: Box::new(SectionErrorKind::SectionSizeMismatch {
+                end: reader.position() as usize,
+                expected: info.end as usize,
+            }),
+            info,
+            idx: None,
+        });
+    }
+
     Ok(StartSection(FuncIndex(count)))
 }

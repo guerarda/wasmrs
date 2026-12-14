@@ -16,5 +16,17 @@ pub fn decode_data_count_section(
         info,
         idx: None,
     })?;
+
+    if !reader.is_exhausted() {
+        return Err(SectionError {
+            kind: Box::new(SectionErrorKind::SectionSizeMismatch {
+                end: reader.position() as usize,
+                expected: info.end as usize,
+            }),
+            info,
+            idx: None,
+        });
+    }
+
     Ok(DataCountSection(count))
 }
