@@ -62,10 +62,10 @@ fn replay(path: &Path, validate: bool) -> anyhow::Result<()> {
         .with_context(|| format!("reading regression fixture {}", path.display()))?;
 
     // Malformed inputs may return errors; a panic fails this fixture's trial.
-    if let Ok(module) = wasmrs::parse_module(&bytes) {
-        if validate {
-            let _ = wasmrs::validate_module(&module);
-        }
+    if let Ok(module) = wasmrs::parse_module(&bytes)
+        && validate
+    {
+        let _ = wasmrs::validate_module(&module);
     }
     Ok(())
 }
