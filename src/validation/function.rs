@@ -4,6 +4,7 @@ use crate::binary::module::Module;
 use crate::binary::sections::code::CodeEntry;
 use crate::binary::types::{FuncIndex, FuncType};
 use crate::instructions::Instruction;
+use crate::limits::MAX_WASM_FUNCTION_LOCALS;
 use crate::validation::instructions::InstructionValidationError;
 use crate::validation::{Context, IndexValidationError, ValidationError, Validator, ValueType};
 
@@ -17,6 +18,15 @@ impl Validator {
     ) -> result::Result<(), FunctionValidationError> {
         let end_types: Vec<ValueType> = functype.results.iter().map(ValueType::from).collect();
         self.push_ctrl(Instruction::Call(FuncIndex(0)), vec![], end_types);
+
+        let local_count: u64 =
+            functype.params.len() as u64 + entry.locals.iter().map(|l| l.count as u64).sum::<u64>();
+        if local_count > MAX_WASM_FUNCTION_LOCALS as u64 {
+            return Err(FunctionValidationError::TooManyLocals {
+                count: local_count,
+                limit: MAX_WASM_FUNCTION_LOCALS,
+            });
+        }
 
         for (idx, inst) in entry.body.iter().enumerate() {
             self.validate_instruction(inst, functype, entry, module, ctx)
@@ -63,6 +73,10 @@ pub enum FunctionValidationError {
         kind: InstructionValidationError,
     },
     UnknownType(IndexValidationError),
+    TooManyLocals {
+        count: u64,
+        limit: u32,
+    },
 }
 
 impl error::Error for FunctionValidationError {
@@ -74,6 +88,7 @@ impl error::Error for FunctionValidationError {
                 kind,
             } => Some(kind),
             Self::UnknownType(e) => Some(e),
+            Self::TooManyLocals { .. } => None,
         }
     }
 }
@@ -85,6 +100,9 @@ impl fmt::Display for FunctionValidationError {
                 write!(f, "validating instruction {index} ({name})")
             }
             Self::UnknownType(_) => write!(f, "function type refers to an invalid type index"),
+            Self::TooManyLocals { count, limit } => {
+                write!(f, "too many locals, {count} but max allowed is {limit}")
+            }
         }
     }
 }
@@ -93,6 +111,7 @@ impl fmt::Display for FunctionValidationError {
 mod tests {
     use super::*;
     use crate::binary::module::decode_bytes;
+    use crate::limits::MAX_WASM_FUNCTION_LOCALS;
     use crate::validation::validate_module;
 
     #[test]
@@ -110,6 +129,22 @@ mod tests {
         assert!(
             result.is_err(),
             "expected validation error for undeclared function reference, got: {:?}",
+            result
+        );
+        Ok(())
+    }
+
+    #[test]
+    fn test_too_many_locals_with_params() -> anyhow::Result<()> {
+        // 1 param + MAX_WASM_FUNCTION_LOCALS declared locals exceeds the limit.
+        let locals = " i32".repeat(MAX_WASM_FUNCTION_LOCALS as usize);
+        let wat = format!("(module (func (param i32) (local{locals})))");
+        let bytes = wat::parse_str(&wat)?;
+        let m = decode_bytes(bytes)?;
+        let result = validate_module(&m);
+        assert!(
+            result.is_err(),
+            "expected validation error for too many locals, got: {:?}",
             result
         );
         Ok(())

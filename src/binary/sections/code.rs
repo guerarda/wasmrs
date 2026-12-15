@@ -4,7 +4,6 @@ use crate::binary::reader::{FromReader, ReadError, Reader, Result, VecReadError}
 use crate::binary::sections::{SectionEntry, SectionErrorKind};
 use crate::binary::types::ValType;
 use crate::instructions::{Instruction, InstructionError, decode_instruction};
-use crate::limits::MAX_WASM_FUNCTION_LOCALS;
 
 /// Code Section
 #[derive(Debug)]
@@ -35,12 +34,9 @@ impl SectionEntry for CodeEntry {
             .read()
             .map_err(CodeSectionReadError::FunctionLocals)?;
 
-        // There's a limit for number of functions locals
-        // TODO It should consider function parameters as implicit locals
         let _ = locals
             .iter()
             .try_fold(0u32, |acc, &FuncLocal { count, .. }| acc.checked_add(count))
-            .filter(|&n| n <= MAX_WASM_FUNCTION_LOCALS)
             .ok_or(CodeSectionReadError::TooManyLocals)?;
 
         enum CtrlFrame {
@@ -222,6 +218,26 @@ mod tests {
                 result
             );
         }
+
+        Ok(())
+    }
+
+    #[test]
+    fn test_locals_count_overflow() -> anyhow::Result<()> {
+        // Body size: 10 bytes; 2 local entries: u32::MAX x i32, 1 x i32, end.
+        let bytes = b"\x0a\x02\xff\xff\xff\xff\x0f\x7f\x01\x7f\x0b";
+        let mut reader = Reader::from_bytes(bytes, 0);
+
+        let result = CodeEntry::decode(&mut reader);
+        assert!(
+            matches!(
+                &result,
+                Err(SectionErrorKind::CodeSection(
+                    CodeSectionReadError::TooManyLocals
+                ))
+            ),
+            "expected too many locals error, got: {result:?}"
+        );
 
         Ok(())
     }
