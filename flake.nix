@@ -31,6 +31,7 @@
           packages = [
             rust
             pkgs.cargo-fuzz
+            pkgs.samply
             pkgs.wabt
             pkgs.wasmtime
           ];

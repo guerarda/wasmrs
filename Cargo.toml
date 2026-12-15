@@ -14,6 +14,7 @@ dbg_breakpoint = { version = "0.1.1", optional = true }
 wast = { version = "223", optional = true }
 
 [dev-dependencies]
+criterion = "0.8.2"
 libtest-mimic = "0.8.1"
 wat = "1.261.0"
 
@@ -21,6 +22,10 @@ wat = "1.261.0"
 name = "wast_debug"
 path = "tools/wast_debug.rs"
 required-features = ["spec-tests"]
+
+[[bench]]
+name = "frontend"
+harness = false
 
 [[test]]
 name = "regression_runner"
@@ -30,3 +35,7 @@ harness = false
 name = "wast_runner"
 harness = false
 required-features = ["spec-tests"]
+
+# Keep symbols so profilers (samply, Instruments) can resolve bench frames
+[profile.bench]
+debug = true
