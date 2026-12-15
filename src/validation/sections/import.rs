@@ -2,9 +2,8 @@ use std::{error, fmt, result};
 
 use crate::binary::module::Module;
 use crate::binary::sections::import::ImportDesc;
-use crate::validation::{
-    Context, IndexValidationError, LimitValidationError, ValidationError, Validator,
-};
+use crate::validation::sections::memory;
+use crate::validation::{Context, IndexValidationError, LimitValidationError, ValidationError};
 
 pub(crate) fn validate(ctx: &Context, module: &Module) -> result::Result<(), ValidationError> {
     for (index, i) in module.imports.iter().enumerate() {
@@ -20,7 +19,7 @@ pub(crate) fn validate(ctx: &Context, module: &Module) -> result::Result<(), Val
                 }
             }
             ImportDesc::Mem(memtype) => {
-                Validator::validate_memory_limit(memtype).map_err(|e| ValidationError::Import {
+                memory::validate_memory_limit(memtype).map_err(|e| ValidationError::Import {
                     index,
                     source: ImportValidationError::InvalidMemory(e),
                 })?;

@@ -18,7 +18,6 @@ use crate::binary::types::{
     TypeIndex, ValType,
 };
 use crate::instructions::Instruction;
-use crate::limits::MAX_WASM_32BIT_MEMORY_PAGES;
 use crate::validation::function::FunctionValidationError;
 use crate::validation::sections::data::DataValidationError;
 use crate::validation::sections::element::ElementValidationError;
@@ -451,28 +450,6 @@ struct Validator {
 }
 
 impl Validator {
-    fn validate_memory_limit(memtype: &MemType) -> result::Result<(), LimitValidationError> {
-        let l = &memtype.0;
-        if l.min > MAX_WASM_32BIT_MEMORY_PAGES {
-            return Err(LimitValidationError::MinExceedsRange {
-                min: l.min,
-                limit: MAX_WASM_32BIT_MEMORY_PAGES,
-            });
-        }
-        if let Some(max) = l.max {
-            if max > MAX_WASM_32BIT_MEMORY_PAGES {
-                return Err(LimitValidationError::MaxExceedsRange {
-                    max,
-                    limit: MAX_WASM_32BIT_MEMORY_PAGES,
-                });
-            }
-            if l.min > max {
-                return Err(LimitValidationError::MinExceedsMax(l.min, max));
-            }
-        }
-        Ok(())
-    }
-
     fn validate_module(module: &Module) -> result::Result<(), ValidationError> {
         let ctx = Context::new(module);
 

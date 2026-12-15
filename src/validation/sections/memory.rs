@@ -1,7 +1,9 @@
 use std::{error, fmt, result};
 
+use crate::MemType;
 use crate::binary::module::Module;
-use crate::validation::{Context, LimitValidationError, ValidationError, Validator};
+use crate::limits::MAX_WASM_32BIT_MEMORY_PAGES;
+use crate::validation::{Context, LimitValidationError, ValidationError};
 
 /// Validate the Memory section of a Module
 ///
@@ -9,7 +11,7 @@ use crate::validation::{Context, LimitValidationError, ValidationError, Validato
 /// - Each memory's limit is valid
 pub(crate) fn validate(ctx: &Context, module: &Module) -> result::Result<(), ValidationError> {
     for (index, mem) in module.memories.iter().enumerate() {
-        Validator::validate_memory_limit(mem).map_err(|e| ValidationError::Memory {
+        validate_memory_limit(mem).map_err(|e| ValidationError::Memory {
             index: index + ctx.imported_mems_count,
             source: MemoryValidationError::InvalidLimit(e),
         })?;
@@ -22,6 +24,28 @@ pub(crate) fn validate(ctx: &Context, module: &Module) -> result::Result<(), Val
         });
     }
 
+    Ok(())
+}
+
+pub(crate) fn validate_memory_limit(memtype: &MemType) -> result::Result<(), LimitValidationError> {
+    let l = &memtype.0;
+    if l.min > MAX_WASM_32BIT_MEMORY_PAGES {
+        return Err(LimitValidationError::MinExceedsRange {
+            min: l.min,
+            limit: MAX_WASM_32BIT_MEMORY_PAGES,
+        });
+    }
+    if let Some(max) = l.max {
+        if max > MAX_WASM_32BIT_MEMORY_PAGES {
+            return Err(LimitValidationError::MaxExceedsRange {
+                max,
+                limit: MAX_WASM_32BIT_MEMORY_PAGES,
+            });
+        }
+        if l.min > max {
+            return Err(LimitValidationError::MinExceedsMax(l.min, max));
+        }
+    }
     Ok(())
 }
 
