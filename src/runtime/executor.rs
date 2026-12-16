@@ -240,31 +240,28 @@ impl ValueStack {
     fn pop(&mut self) -> Value {
         self.stack
             .pop()
-            .expect("value stack not empty: operand count guaranteed by validation")
+            .expect("value stack should not empty: operand count guaranteed by validation")
     }
 
     #[track_caller]
     fn pop_bool(&mut self) -> bool {
-        match self.pop() {
-            Value::I32(v) => v != 0,
-            _ => panic!("expected bool on the stack: operand type guaranteed by validation"),
-        }
+        self.pop()
+            .as_bool()
+            .expect("operand should be a bool: type guaranteed by validation")
     }
 
     #[track_caller]
     fn pop_i32(&mut self) -> i32 {
-        match self.pop() {
-            Value::I32(v) => v,
-            _ => panic!("expected i32 on the stack: operand type guaranteed by validation"),
-        }
+        self.pop()
+            .as_i32()
+            .expect("operand should be a i32: type guaranteed by validation")
     }
 
     #[track_caller]
     fn pop_ref(&mut self) -> Ref {
-        match self.pop() {
-            Value::Ref(v) => v,
-            _ => panic!("expected ref on the stack: operand type guaranteed by validation"),
-        }
+        self.pop()
+            .as_ref()
+            .expect("operand should be a ref: type guaranteed by validation")
     }
 
     fn into_vec(self) -> Vec<Value> {
@@ -348,7 +345,7 @@ impl<'a> ExecutionContext<'a> {
             }
             idx += 1;
         }
-        panic!("block without matching end")
+        unreachable!("block should have matching end, guaranteed by validation")
     }
 
     /// Returns the numbers of parameters and results for the block

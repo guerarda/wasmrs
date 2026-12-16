@@ -177,10 +177,8 @@ impl Runtime {
         // Init Tables
         for table in &module.tables {
             let init = match &table.expr {
-                Some(expr) => Self::eval_expression(&self.store, &mi, expr).and_then(|e| {
-                    e.into_ref()
-                        .ok_or(RuntimeError::internal("mismatched type"))
-                })?,
+                Some(expr) => Self::eval_expression(&self.store, &mi, expr)
+                    .and_then(|e| e.as_ref().ok_or(RuntimeError::internal("mismatched type")))?,
                 None => Ref::Null(table.tabletype.elemtype),
             };
             let size = table.tabletype.limit.min as usize;
@@ -214,7 +212,7 @@ impl Runtime {
                         .iter()
                         .map(|e| {
                             Self::eval_expression(&self.store, &mi, e)?
-                                .into_ref_checked(rt)
+                                .as_ref_of_type(rt)
                                 .ok_or(RuntimeError::internal("mismatched type"))
                         })
                         .collect::<Result<Vec<_>, _>>()?;

@@ -98,15 +98,15 @@ impl Value {
     }
 
     #[must_use]
-    pub fn into_ref(self) -> Option<Ref> {
+    pub fn as_ref(self) -> Option<Ref> {
         match self {
             Value::Ref(r) => Some(r),
             _ => None,
         }
     }
     #[must_use]
-    pub fn into_ref_checked(self, rt: &RefType) -> Option<Ref> {
-        self.into_ref().filter(|r| r.is_ref_type(rt))
+    pub fn as_ref_of_type(self, rt: &RefType) -> Option<Ref> {
+        self.as_ref().filter(|r| r.is_ref_type(rt))
     }
 
     #[must_use]
