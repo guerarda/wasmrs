@@ -50,7 +50,7 @@ impl<'a> Reader<'a> {
 
         // Advance past the requested range
         let start = self.position();
-        let end = start + size as u64;
+        let end = start + u64::from(size);
         self.cursor.set_position(end);
         let mut sub = Reader {
             cursor: io::Cursor::new(self.cursor.get_ref()),
@@ -87,7 +87,7 @@ impl<'a> Reader<'a> {
     pub fn ensure(&self, remaining: u32) -> result::Result<(), ReadError> {
         let pos = self.position();
         let actual = self.range.end.saturating_sub(pos);
-        if remaining as u64 > actual {
+        if u64::from(remaining) > actual {
             return Err(ReadError {
                 offset: pos as usize,
                 kind: ReadErrorKind::OutOfRange {

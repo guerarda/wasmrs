@@ -179,7 +179,7 @@ impl<'a> ModuleReader<'a> {
 
             let size = self.reader.read_u32()?;
             let start = self.reader.position();
-            let end = start + size as u64;
+            let end = start + u64::from(size);
 
             let info = SectionInfo {
                 id,

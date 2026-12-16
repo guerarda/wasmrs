@@ -722,7 +722,7 @@ impl<'a> ExecutionContext<'a> {
                     Instruction::I64Eqz => {
                         let val = self.value_stack.pop();
                         let result = match val {
-                            Value::I64(a) => Value::I32((a == 0) as i32),
+                            Value::I64(a) => Value::I32(i32::from(a == 0)),
                             _ => unreachable!(),
                         };
                         self.value_stack.push(result);
@@ -806,10 +806,14 @@ impl<'a> ExecutionContext<'a> {
                         binary_op!(self, I32, |a: i32, b| a.rotate_right(b as u32))
                     }
 
-                    Instruction::I64Clz => unary_op!(self, I64, |a: i64| a.leading_zeros() as i64),
-                    Instruction::I64Ctz => unary_op!(self, I64, |a: i64| a.trailing_zeros() as i64),
+                    Instruction::I64Clz => {
+                        unary_op!(self, I64, |a: i64| i64::from(a.leading_zeros()))
+                    }
+                    Instruction::I64Ctz => {
+                        unary_op!(self, I64, |a: i64| i64::from(a.trailing_zeros()))
+                    }
                     Instruction::I64Popcnt => {
-                        unary_op!(self, I64, |a: i64| a.count_ones() as i64)
+                        unary_op!(self, I64, |a: i64| i64::from(a.count_ones()))
                     }
 
                     Instruction::I64Add => {
@@ -950,7 +954,7 @@ impl<'a> ExecutionContext<'a> {
                         conv_op!(self, I32, I64, i64::from)
                     }
                     Instruction::I64ExtendI32U => {
-                        conv_op!(self, I32, I64, |a| a as u32 as i64);
+                        conv_op!(self, I32, I64, |a| i64::from(a as u32));
                     }
                     Instruction::I64TruncF32S => {
                         try_conv_op!(self, F32, I64, trunc!(f32, i64, i64));
@@ -980,10 +984,10 @@ impl<'a> ExecutionContext<'a> {
                         conv_op!(self, F64, F32, |a: f64| a as f32);
                     }
                     Instruction::F64ConvertI32S => {
-                        conv_op!(self, I32, F64, |a| a as f64);
+                        conv_op!(self, I32, F64, |a| f64::from(a));
                     }
                     Instruction::F64ConvertI32U => {
-                        conv_op!(self, I32, F64, |a| a as u32 as f64);
+                        conv_op!(self, I32, F64, |a| f64::from(a as u32));
                     }
                     Instruction::F64ConvertI64S => {
                         conv_op!(self, I64, F64, |a| a as f64);
@@ -992,7 +996,7 @@ impl<'a> ExecutionContext<'a> {
                         conv_op!(self, I64, F64, |a| a as u64 as f64);
                     }
                     Instruction::F64PromoteF32 => {
-                        conv_op!(self, F32, F64, |a| a as f64);
+                        conv_op!(self, F32, F64, |a| f64::from(a));
                     }
 
                     // Reinterpret
@@ -1010,18 +1014,20 @@ impl<'a> ExecutionContext<'a> {
                     }
 
                     // Sign extension ops
-                    Instruction::I32Extend8S => conv_op!(self, I32, I32, |a| a as i8 as i32),
-                    Instruction::I32Extend16S => conv_op!(self, I32, I32, |a| a as i16 as i32),
-                    Instruction::I64Extend8S => conv_op!(self, I64, I64, |a| a as i8 as i64),
-                    Instruction::I64Extend16S => conv_op!(self, I64, I64, |a| a as i16 as i64),
-                    Instruction::I64Extend32S => conv_op!(self, I64, I64, |a| a as i32 as i64),
+                    Instruction::I32Extend8S => conv_op!(self, I32, I32, |a| i32::from(a as i8)),
+                    Instruction::I32Extend16S => conv_op!(self, I32, I32, |a| i32::from(a as i16)),
+                    Instruction::I64Extend8S => conv_op!(self, I64, I64, |a| i64::from(a as i8)),
+                    Instruction::I64Extend16S => conv_op!(self, I64, I64, |a| i64::from(a as i16)),
+                    Instruction::I64Extend32S => conv_op!(self, I64, I64, |a| i64::from(a as i32)),
 
                     // Ref
                     Instruction::RefNull(rt) => self.value_stack.push(Value::Ref(Ref::Null(*rt))),
                     Instruction::RefIsNull => {
                         let v = self.value_stack.pop();
                         match v {
-                            Value::Ref(r) => self.value_stack.push(Value::I32(r.is_null() as i32)),
+                            Value::Ref(r) => {
+                                self.value_stack.push(Value::I32(i32::from(r.is_null())))
+                            }
                             _ => unreachable!(),
                         }
                     }

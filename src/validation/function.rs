@@ -19,9 +19,9 @@ impl Validator {
         let end_types: Vec<ValueType> = functype.results.iter().map(ValueType::from).collect();
         self.push_ctrl(Instruction::Call(FuncIndex(0)), vec![], end_types);
 
-        let local_count: u64 =
-            functype.params.len() as u64 + entry.locals.iter().map(|l| l.count as u64).sum::<u64>();
-        if local_count > MAX_WASM_FUNCTION_LOCALS as u64 {
+        let local_count: u64 = functype.params.len() as u64
+            + entry.locals.iter().map(|l| u64::from(l.count)).sum::<u64>();
+        if local_count > u64::from(MAX_WASM_FUNCTION_LOCALS) {
             return Err(FunctionValidationError::TooManyLocals {
                 count: local_count,
                 limit: MAX_WASM_FUNCTION_LOCALS,

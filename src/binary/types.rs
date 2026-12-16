@@ -80,7 +80,7 @@ impl<'a> FromReader<'a> for MemIndex {
     fn from_reader(reader: &mut Reader<'a>) -> result::Result<Self, Self::Error> {
         let pos = reader.position() as usize;
         // Wasm 2.0 enforces that MemIdx should be a single byte 0x00
-        (reader.read_u8()? as u32)
+        u32::from(reader.read_u8()?)
             .try_into()
             .map_err(|e| ReadError::at_offset(e, pos))
     }
@@ -230,7 +230,7 @@ impl<'a> FromReader<'a> for BlockType {
         // If neither empty or ValType, then it's a type index encoded
         // as a signed 33 bit integer. but that must be positive.
         let idx = reader.read_i64()?;
-        if idx < 0 || idx > u32::MAX as i64 {
+        if idx < 0 || idx > i64::from(u32::MAX) {
             return Err(ReadError::at_offset(
                 ReadErrorKind::UnexpectedValue {
                     value: idx.to_string(),
