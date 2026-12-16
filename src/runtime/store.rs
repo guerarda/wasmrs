@@ -15,19 +15,7 @@ use crate::runtime::{RuntimeError, TrapErrorKind, WASM_MEM_PAGE_BYTE_SIZE};
 
 /// Func Addr
 #[derive(Debug, Clone, Copy)]
-pub struct FuncAddr(pub usize);
-
-impl From<usize> for FuncAddr {
-    fn from(value: usize) -> Self {
-        FuncAddr(value)
-    }
-}
-
-impl From<u32> for FuncAddr {
-    fn from(value: u32) -> Self {
-        FuncAddr(value as usize)
-    }
-}
+pub struct FuncAddr(usize);
 
 impl fmt::Display for FuncAddr {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
@@ -188,17 +176,21 @@ impl Memories {
     }
 
     pub(super) fn get(&self, idx: MemAddr) -> &MemoryInstance {
-        self.0.get(idx.0).unwrap()
+        self.0
+            .get(idx.0)
+            .expect("memory address should be valid, only alloc creates them")
     }
 
     pub(super) fn get_mut(&mut self, idx: MemAddr) -> &mut MemoryInstance {
-        self.0.get_mut(idx.0).unwrap()
+        self.0
+            .get_mut(idx.0)
+            .expect("memory address should be valid, only alloc creates them")
     }
 }
 
 /// Globals
 #[derive(Debug, Clone, Copy)]
-pub struct GlobalAddr(pub usize);
+pub struct GlobalAddr(usize);
 
 #[derive(Debug, Default)]
 pub struct Globals(pub Vec<GlobalInstance>);
@@ -234,29 +226,21 @@ impl Globals {
     }
 
     pub fn get(&self, addr: GlobalAddr) -> &GlobalInstance {
-        self.0.get(addr.0).unwrap()
+        self.0
+            .get(addr.0)
+            .expect("global address should be valid, only alloc creates them")
     }
 
     pub fn get_mut(&mut self, addr: GlobalAddr) -> &mut GlobalInstance {
-        self.0.get_mut(addr.0).unwrap()
+        self.0
+            .get_mut(addr.0)
+            .expect("global address should be valid, only alloc creates them")
     }
 }
 
 /// Tables
 #[derive(Debug, Clone, Copy)]
-pub struct TableAddr(pub usize);
-
-impl From<usize> for TableAddr {
-    fn from(value: usize) -> Self {
-        TableAddr(value)
-    }
-}
-
-impl From<u32> for TableAddr {
-    fn from(value: u32) -> Self {
-        TableAddr(value as usize)
-    }
-}
+pub struct TableAddr(usize);
 
 #[derive(Debug, Default)]
 pub struct Tables(pub Vec<TableInstance>);
@@ -360,19 +344,19 @@ impl Tables {
     pub fn get(&self, addr: TableAddr) -> &TableInstance {
         self.0
             .get(addr.0)
-            .expect("table address must refer to an allocated table")
+            .expect("table address should be valid, only alloc creates them")
     }
 
     pub fn get_mut(&mut self, addr: TableAddr) -> &mut TableInstance {
         self.0
             .get_mut(addr.0)
-            .expect("table adress must refer to an allocated table")
+            .expect("table address should be valid, only alloc creates them")
     }
 }
 
 /// Elements
 #[derive(Debug, Clone, Copy)]
-pub struct ElemAddr(pub usize);
+pub struct ElemAddr(usize);
 
 #[derive(Debug, Default)]
 pub struct Elements(pub Vec<ElemInstance>);
@@ -402,11 +386,15 @@ impl Elements {
     }
 
     pub fn get(&self, addr: ElemAddr) -> &ElemInstance {
-        (self.0.get(addr.0).unwrap()) as _
+        self.0
+            .get(addr.0)
+            .expect("element address should be valid, only alloc creates them")
     }
 
     pub fn get_mut(&mut self, addr: ElemAddr) -> &mut ElemInstance {
-        (self.0.get_mut(addr.0).unwrap()) as _
+        self.0
+            .get_mut(addr.0)
+            .expect("element address should be valid, only alloc creates them")
     }
 
     pub fn drop(&mut self, addr: ElemAddr) {
@@ -417,7 +405,7 @@ impl Elements {
 
 // Data
 #[derive(Debug, Clone, Copy)]
-pub struct DataAddr(pub usize);
+pub struct DataAddr(usize);
 
 #[derive(Debug, Default)]
 pub struct Data(pub Vec<DataInstance>);
@@ -446,7 +434,7 @@ impl Data {
     pub fn get(&self, addr: DataAddr) -> &DataInstance {
         self.0
             .get(addr.0)
-            .expect("data address must refer to an allocated data segment")
+            .expect("data address should be valid, only alloc creates them")
     }
 
     pub fn drop(&mut self, addr: DataAddr) {
@@ -491,7 +479,9 @@ impl Functions {
     }
 
     pub fn get(&self, addr: FuncAddr) -> &FuncInstance {
-        self.0.get(addr.0).unwrap()
+        self.0
+            .get(addr.0)
+            .expect("function address should be valid, only alloc creates them")
     }
 
     pub fn alloc_host(
