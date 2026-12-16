@@ -141,7 +141,7 @@ macro_rules! load {
         );
 
         // Push value
-        $self.value_stack.push(Value::$variant(v as _));
+        $self.value_stack.push(Value::$variant(v.into()));
     }};
 }
 
@@ -363,11 +363,7 @@ impl<'a> ExecutionContext<'a> {
         }
     }
 
-    fn branch(
-        value_stack: &mut ValueStack,
-        call_stack: &mut Vec<Frame>,
-        label_idx: LabelIndex,
-    ) -> result::Result<(), RuntimeError> {
+    fn branch(value_stack: &mut ValueStack, call_stack: &mut Vec<Frame>, label_idx: LabelIndex) {
         let frame = call_stack.last_mut().unwrap();
         let n = label_idx.as_usize();
 
@@ -375,13 +371,12 @@ impl<'a> ExecutionContext<'a> {
             // function return
             value_stack.unwind(frame.sp, frame.arity);
             call_stack.pop();
-            return Ok(());
+            return;
         }
 
         let label = frame.pop_nth_label(label_idx);
         value_stack.unwind(label.sp, label.br_arity);
         frame.pc = label.pc;
-        Ok(())
     }
 
     pub(super) fn into_value_stack(self) -> Vec<Value> {
@@ -490,19 +485,19 @@ impl<'a> ExecutionContext<'a> {
                         }
                     },
                     Instruction::Br(label_idx) => {
-                        Self::branch(&mut self.value_stack, self.call_stack, *label_idx)?;
+                        Self::branch(&mut self.value_stack, self.call_stack, *label_idx);
                     }
                     Instruction::BrIf(label_idx) => {
                         let cond = self.value_stack.pop_bool();
                         if cond {
-                            Self::branch(&mut self.value_stack, self.call_stack, *label_idx)?;
+                            Self::branch(&mut self.value_stack, self.call_stack, *label_idx);
                         }
                     }
                     Instruction::BrTable(br_idx) => {
                         let i = self.value_stack.pop_i32() as usize;
 
                         let label_idx = br_idx.labels.get(i).unwrap_or(&br_idx.default);
-                        Self::branch(&mut self.value_stack, self.call_stack, *label_idx)?;
+                        Self::branch(&mut self.value_stack, self.call_stack, *label_idx);
                     }
                     Instruction::Return => {
                         self.value_stack.unwind(frame.sp, frame.arity);
@@ -694,7 +689,7 @@ impl<'a> ExecutionContext<'a> {
                             .store
                             .memories
                             .get_mut(mem_addr)
-                            .grow(inc as u32)?
+                            .grow(inc as u32)
                             .map(|v| v as i32)
                             .unwrap_or(-1);
                         self.value_stack.push(Value::I32(res));
@@ -984,7 +979,7 @@ impl<'a> ExecutionContext<'a> {
                         conv_op!(self, F64, F32, |a: f64| a as f32);
                     }
                     Instruction::F64ConvertI32S => {
-                        conv_op!(self, I32, F64, |a| f64::from(a));
+                        conv_op!(self, I32, F64, f64::from);
                     }
                     Instruction::F64ConvertI32U => {
                         conv_op!(self, I32, F64, |a| f64::from(a as u32));
@@ -996,7 +991,7 @@ impl<'a> ExecutionContext<'a> {
                         conv_op!(self, I64, F64, |a| a as u64 as f64);
                     }
                     Instruction::F64PromoteF32 => {
-                        conv_op!(self, F32, F64, |a| f64::from(a));
+                        conv_op!(self, F32, F64, f64::from);
                     }
 
                     // Reinterpret
@@ -1143,7 +1138,7 @@ impl<'a> ExecutionContext<'a> {
                             .store
                             .tables
                             .get_mut(table_addr)
-                            .grow(inc as u32, val)?
+                            .grow(inc as u32, val)
                             .map(|v| v as i32)
                             .unwrap_or(-1);
                         self.value_stack.push(Value::I32(res));

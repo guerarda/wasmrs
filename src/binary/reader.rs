@@ -191,7 +191,7 @@ impl<'a> Reader<'a> {
     }
 }
 
-impl<'a> io::Read for Reader<'a> {
+impl io::Read for Reader<'_> {
     fn read(&mut self, buf: &mut [u8]) -> io::Result<usize> {
         let rem = (self.range.end - self.position()) as usize;
         let req = buf.len().min(rem);

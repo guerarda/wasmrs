@@ -91,27 +91,27 @@ impl MemoryInstance {
         (self.data.len() / WASM_MEM_PAGE_BYTE_SIZE) as u32
     }
 
-    pub(super) fn grow(&mut self, n_pages: u32) -> result::Result<Option<u32>, RuntimeError> {
+    pub(super) fn grow(&mut self, n_pages: u32) -> Option<u32> {
         let sz = self.size();
         let new_sz = match sz.checked_add(n_pages) {
             Some(n) => n,
-            _ => return Ok(None),
+            _ => return None,
         };
 
         if new_sz > MAX_WASM_32BIT_MEMORY_PAGES {
-            return Ok(None);
+            return None;
         }
 
         if let Some(max_sz) = self.memtype.0.max
             && new_sz > max_sz
         {
-            return Ok(None);
+            return None;
         }
 
         let len = new_sz as usize * WASM_MEM_PAGE_BYTE_SIZE;
         self.data.resize(len, 0);
 
-        Ok(Some(sz))
+        Some(sz)
     }
 
     pub(super) fn slice(
@@ -281,26 +281,26 @@ impl TableInstance {
         Ok(())
     }
 
-    pub(super) fn grow(&mut self, inc: u32, val: Ref) -> result::Result<Option<u32>, RuntimeError> {
+    pub(super) fn grow(&mut self, inc: u32, val: Ref) -> Option<u32> {
         let len = self.refs.len();
         let new_len = match len.checked_add(inc as usize) {
             Some(n) => n,
-            _ => return Ok(None),
+            _ => return None,
         };
 
         if new_len > MAX_WASM_TABLE_LEN {
-            return Ok(None);
+            return None;
         }
 
         if let Some(max_sz) = self.tabletype.limit.max
             && new_len > (max_sz as usize)
         {
-            return Ok(None);
+            return None;
         }
 
         self.refs.resize(new_len, val);
 
-        Ok(Some(len as u32))
+        Some(len as u32)
     }
 
     pub(super) fn slice(&self, base: i32, len: usize) -> result::Result<&[Ref], RuntimeError> {

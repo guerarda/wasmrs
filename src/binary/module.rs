@@ -222,7 +222,7 @@ pub fn decode_bytes(bytes: Vec<u8>) -> result::Result<Module, MalformedError> {
     r.read_preamble().map_err(MalformedError::Preamble)?;
     m.sections = r.read_toc()?;
 
-    for item in m.sections.iter() {
+    for item in &m.sections {
         let start = item.start as usize;
         let end = item.end as usize;
 
@@ -290,7 +290,7 @@ pub fn decode_bytes(bytes: Vec<u8>) -> result::Result<Module, MalformedError> {
                 m.data_count = Some(
                     decode_data_count_section(&mut reader, *item)
                         .map_err(MalformedError::Section)?,
-                )
+                );
             }
         }
     }
