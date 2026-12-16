@@ -18,6 +18,7 @@ pub struct ModuleInstance {
 }
 
 impl ModuleInstance {
+    #[must_use]
     pub fn global_addr(&self, idx: GlobalIndex) -> GlobalAddr {
         *self
             .globals
@@ -25,6 +26,7 @@ impl ModuleInstance {
             .expect("global index in bounds: guaranteed by validation")
     }
 
+    #[must_use]
     pub fn mem_addr(&self, idx: MemIndex) -> MemAddr {
         *self
             .mems
@@ -32,6 +34,7 @@ impl ModuleInstance {
             .expect("memory index in bounds: guaranteed by validation")
     }
 
+    #[must_use]
     pub fn table_addr(&self, idx: TableIndex) -> TableAddr {
         *self
             .tables
@@ -39,6 +42,7 @@ impl ModuleInstance {
             .expect("table index in bounds: guaranteed by validation")
     }
 
+    #[must_use]
     pub fn data_addr(&self, idx: DataIndex) -> DataAddr {
         *self
             .datas
@@ -46,6 +50,7 @@ impl ModuleInstance {
             .expect("data index in bounds: guaranteed by validation")
     }
 
+    #[must_use]
     pub fn elem_addr(&self, idx: ElementIndex) -> ElemAddr {
         *self
             .elems
@@ -96,6 +101,7 @@ impl ModuleRegistry {
         self.names.insert(name, handle);
     }
 
+    #[must_use]
     pub fn get_instance(&self, handle: ModuleHandle) -> Option<&ModuleInstance> {
         self.map.get(&handle).and_then(|e| {
             if let ModuleEntry::Wasm(m) = e {
@@ -128,6 +134,7 @@ impl ModuleRegistry {
         (mh, host)
     }
 
+    #[must_use]
     pub fn resolve_export(&self, handle: ModuleHandle, name: &str) -> Option<ExternVal> {
         let entry = self.map.get(&handle)?;
         match entry {
@@ -136,6 +143,7 @@ impl ModuleRegistry {
         }
     }
 
+    #[must_use]
     pub fn resolve(&self, module_name: &str, name: &str) -> Option<ExternVal> {
         let mh = self.names.get(module_name)?;
 

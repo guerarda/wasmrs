@@ -149,6 +149,7 @@ pub enum ValType {
 }
 
 impl ValType {
+    #[must_use]
     pub fn size_bytes(&self) -> u32 {
         match self {
             Self::Ref(_) => unreachable!(),
@@ -373,6 +374,7 @@ pub struct Limit {
 }
 
 impl Limit {
+    #[must_use]
     pub fn matches(&self, expected: &Limit) -> bool {
         self.min >= expected.min
             && match expected.max {

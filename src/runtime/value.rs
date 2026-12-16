@@ -12,6 +12,7 @@ pub enum Ref {
 }
 
 impl Ref {
+    #[must_use]
     pub fn is_ref_type(&self, ref_type: &RefType) -> bool {
         match self {
             Self::Null(rt) => rt == ref_type,
@@ -20,10 +21,12 @@ impl Ref {
         }
     }
 
+    #[must_use]
     pub fn is_null(&self) -> bool {
         matches!(self, Ref::Null(_))
     }
 
+    #[must_use]
     pub fn as_funcref(&self) -> Option<FuncAddr> {
         match self {
             Self::Func(addr) => Some(*addr),
@@ -81,6 +84,7 @@ impl From<ValType> for Value {
 }
 
 impl Value {
+    #[must_use]
     pub fn valtype(&self) -> ValType {
         match self {
             Self::I32(_) => ValType::I32,
@@ -93,17 +97,19 @@ impl Value {
         }
     }
 
+    #[must_use]
     pub fn into_ref(self) -> Option<Ref> {
         match self {
             Value::Ref(r) => Some(r),
             _ => None,
         }
     }
-
+    #[must_use]
     pub fn into_ref_checked(self, rt: &RefType) -> Option<Ref> {
         self.into_ref().filter(|r| r.is_ref_type(rt))
     }
 
+    #[must_use]
     pub fn as_bool(self) -> Option<bool> {
         match self {
             Value::I32(v) => Some(v != 0),
@@ -111,6 +117,7 @@ impl Value {
         }
     }
 
+    #[must_use]
     pub fn as_i32(self) -> Option<i32> {
         match self {
             Value::I32(v) => Some(v),
@@ -140,6 +147,7 @@ pub enum ExternVal {
 }
 
 impl ExternVal {
+    #[must_use]
     pub fn as_func(&self) -> Option<FuncAddr> {
         match self {
             ExternVal::Func(funcaddr) => Some(*funcaddr),
@@ -147,6 +155,7 @@ impl ExternVal {
         }
     }
 
+    #[must_use]
     pub fn as_table(&self) -> Option<TableAddr> {
         match self {
             ExternVal::Table(addr) => Some(*addr),
@@ -154,6 +163,7 @@ impl ExternVal {
         }
     }
 
+    #[must_use]
     pub fn as_mem(&self) -> Option<MemAddr> {
         match self {
             ExternVal::Mem(addr) => Some(*addr),
@@ -161,6 +171,7 @@ impl ExternVal {
         }
     }
 
+    #[must_use]
     pub fn as_global(&self) -> Option<GlobalAddr> {
         match self {
             ExternVal::Global(addr) => Some(*addr),

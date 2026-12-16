@@ -455,6 +455,7 @@ impl Runtime {
         Ok(mh)
     }
 
+    #[must_use]
     pub fn get_global_value(&self, mh: ModuleHandle, name: &str) -> Option<Value> {
         match self.module_registry.resolve_export(mh, name)? {
             ExternVal::Global(addr) => Some(self.store.globals.get(addr).value),

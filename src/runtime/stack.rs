@@ -20,6 +20,7 @@ pub struct Label {
 }
 
 impl Label {
+    #[must_use]
     pub fn new(br_arity: u32, end_arity: u32, pc: isize, sp: usize) -> Self {
         Self {
             br_arity,
@@ -41,6 +42,7 @@ pub struct Frame {
 }
 
 impl Frame {
+    #[must_use]
     pub fn new(arity: u32, funcaddr: FuncAddr, locals: Vec<Value>, sp: usize) -> Self {
         Self {
             labels: vec![],
@@ -52,6 +54,7 @@ impl Frame {
         }
     }
 
+    #[must_use]
     pub fn current_label(&self) -> &Label {
         self.labels.last().unwrap()
     }

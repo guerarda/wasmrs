@@ -202,6 +202,7 @@ pub struct GlobalInstance {
 }
 
 impl GlobalInstance {
+    #[must_use]
     pub fn new(t: GlobalType, value: Value) -> Self {
         Self {
             globaltype: t,
@@ -225,12 +226,14 @@ impl Globals {
         GlobalAddr(self.0.len() - 1)
     }
 
+    #[must_use]
     pub fn get(&self, addr: GlobalAddr) -> &GlobalInstance {
         self.0
             .get(addr.0)
             .expect("global address should be valid, only alloc creates them")
     }
 
+    #[must_use]
     pub fn get_mut(&mut self, addr: GlobalAddr) -> &mut GlobalInstance {
         self.0
             .get_mut(addr.0)
@@ -252,6 +255,7 @@ pub struct TableInstance {
 }
 
 impl TableInstance {
+    #[must_use]
     pub fn new(tabletype: TableType, refs: Vec<Ref>) -> Self {
         Self { tabletype, refs }
     }
@@ -341,12 +345,14 @@ impl Tables {
         TableAddr(self.0.len() - 1)
     }
 
+    #[must_use]
     pub fn get(&self, addr: TableAddr) -> &TableInstance {
         self.0
             .get(addr.0)
             .expect("table address should be valid, only alloc creates them")
     }
 
+    #[must_use]
     pub fn get_mut(&mut self, addr: TableAddr) -> &mut TableInstance {
         self.0
             .get_mut(addr.0)
@@ -370,6 +376,7 @@ pub struct ElemInstance {
 }
 
 impl ElemInstance {
+    #[must_use]
     pub fn new(elemtype: RefType, refs: Vec<Ref>) -> Self {
         Self {
             elemtype,
@@ -385,12 +392,14 @@ impl Elements {
         ElemAddr(self.0.len() - 1)
     }
 
+    #[must_use]
     pub fn get(&self, addr: ElemAddr) -> &ElemInstance {
         self.0
             .get(addr.0)
             .expect("element address should be valid, only alloc creates them")
     }
 
+    #[must_use]
     pub fn get_mut(&mut self, addr: ElemAddr) -> &mut ElemInstance {
         self.0
             .get_mut(addr.0)
@@ -417,6 +426,7 @@ pub struct DataInstance {
 }
 
 impl DataInstance {
+    #[must_use]
     pub fn new(data: Vec<u8>) -> Self {
         Self {
             data,
@@ -431,6 +441,7 @@ impl Data {
         DataAddr(self.0.len() - 1)
     }
 
+    #[must_use]
     pub fn get(&self, addr: DataAddr) -> &DataInstance {
         self.0
             .get(addr.0)
@@ -478,6 +489,7 @@ impl Functions {
         FuncAddr(self.0.len() - 1)
     }
 
+    #[must_use]
     pub fn get(&self, addr: FuncAddr) -> &FuncInstance {
         self.0
             .get(addr.0)
