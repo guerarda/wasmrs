@@ -191,9 +191,7 @@ impl Display for SectionErrorKind {
             Self::SectionSize(_) => write!(f, "section size out of range"),
             Self::SectionSizeMismatch { end, expected } => write!(
                 f,
-                "section size mismatch, content ended at {a:#0x} ({a}), expected end: {b:#0x} ({b})",
-                a = end,
-                b = expected
+                "section size mismatch, content ended at {end:#0x} ({end}), expected end: {expected:#0x} ({expected})"
             ),
             Self::EntryCount(_) => write!(f, "reading the entry count"),
 

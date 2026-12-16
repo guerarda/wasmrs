@@ -269,16 +269,11 @@ impl Validator {
             Instruction::Call(idx) => {
                 // [t1*] -> [t2*]
                 let ftype = ctx.func_at(*idx)?;
-                let params: Vec<ValueType> =
-                    ftype.params.iter().copied().map(|v| v.into()).collect();
+                let params: Vec<ValueType> = ftype.params.iter().copied().map(Into::into).collect();
                 self.pop_vals_expect(&params)?;
 
-                let results: Vec<ValueType> = ftype
-                    .results
-                    .iter()
-                    .copied()
-                    .map(std::convert::Into::into)
-                    .collect();
+                let results: Vec<ValueType> =
+                    ftype.results.iter().copied().map(Into::into).collect();
 
                 self.push_vals(&results);
             }
@@ -292,12 +287,11 @@ impl Validator {
                 self.pop_val_expect(ValueType::I32)?;
 
                 let ftype = ctx.type_at(*type_idx)?;
-                let params: Vec<ValueType> =
-                    ftype.params.iter().copied().map(|v| v.into()).collect();
+                let params: Vec<ValueType> = ftype.params.iter().copied().map(Into::into).collect();
                 self.pop_vals_expect(&params)?;
 
                 let results: Vec<ValueType> =
-                    ftype.results.iter().copied().map(|v| v.into()).collect();
+                    ftype.results.iter().copied().map(Into::into).collect();
 
                 self.push_vals(&results);
             }

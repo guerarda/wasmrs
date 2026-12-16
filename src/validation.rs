@@ -232,7 +232,7 @@ fn collect_declared_function_refs(module: &Module) -> HashSet<FuncIndex> {
             .tables
             .iter()
             .filter_map(|t| t.expr.as_ref())
-            .flat_map(|expr| expr.function_refs()),
+            .flat_map(ConstExpression::function_refs),
     );
     refs.extend(module.globals.iter().flat_map(|g| g.body.function_refs()));
 

@@ -437,7 +437,7 @@ impl<'a> ExecutionContext<'a> {
                     Instruction::Unreachable => {
                         return Err(TrapErrorKind::Unreachable.into());
                     }
-                    Instruction::Nop => continue,
+                    Instruction::Nop => {}
                     Instruction::Block(bt) => {
                         let (n_params, n_results) = Self::block_arity(*bt, module_inst);
                         let end = Self::find_block_end(instrs, frame.pc);
@@ -475,15 +475,15 @@ impl<'a> ExecutionContext<'a> {
                     Instruction::Else => {
                         frame.pc = frame.current_label().pc - 1;
                     }
-                    Instruction::End => match frame.labels.pop() {
-                        Some(Label { end_arity, sp, .. }) => {
+                    Instruction::End => {
+                        if let Some(Label { end_arity, sp, .. }) = frame.labels.pop() {
                             self.value_stack.unwind(sp, end_arity);
-                        }
-                        None => {
+                        } else {
                             self.value_stack.unwind(frame.sp, frame.arity);
                             self.call_stack.pop();
                         }
-                    },
+                    }
+
                     Instruction::Br(label_idx) => {
                         Self::branch(&mut self.value_stack, self.call_stack, *label_idx);
                     }
@@ -690,8 +690,7 @@ impl<'a> ExecutionContext<'a> {
                             .memories
                             .get_mut(mem_addr)
                             .grow(inc as u32)
-                            .map(|v| v as i32)
-                            .unwrap_or(-1);
+                            .map_or(-1, |v| v as i32);
                         self.value_stack.push(Value::I32(res));
                     }
 
@@ -1139,8 +1138,8 @@ impl<'a> ExecutionContext<'a> {
                             .tables
                             .get_mut(table_addr)
                             .grow(inc as u32, val)
-                            .map(|v| v as i32)
-                            .unwrap_or(-1);
+                            .map_or(-1, |v| v as i32);
+
                         self.value_stack.push(Value::I32(res));
                     }
                     Instruction::TableSize(idx) => {

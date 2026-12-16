@@ -165,7 +165,7 @@ impl Runtime {
         }
 
         // Alloc and init types
-        mi.types = module.types.clone();
+        mi.types.clone_from(&module.types);
 
         // Init Globals
         for g in &module.globals {
@@ -447,10 +447,10 @@ impl Runtime {
         &mut self,
         mod_name: &str,
         name: &str,
-        mtype: MemType,
+        mtype: &MemType,
     ) -> result::Result<ModuleHandle, Error> {
         let (mh, host) = self.module_registry.get_or_create_host(mod_name);
-        let addr = self.store.memories.alloc(&mtype);
+        let addr = self.store.memories.alloc(mtype);
         host.exports.insert(name.to_string(), ExternVal::Mem(addr));
         Ok(mh)
     }
@@ -1048,7 +1048,7 @@ mod tests {
         let bytes = wat::parse_str(wat)?;
 
         let mut runtime = Runtime::default();
-        runtime.register_host_memory("env", "m", MemType(Limit { min: 1, max: None }))?;
+        runtime.register_host_memory("env", "m", &MemType(Limit { min: 1, max: None }))?;
 
         let r = runtime.load_module(&bytes);
         assert!(
@@ -1069,7 +1069,7 @@ mod tests {
         let bytes = wat::parse_str(wat)?;
 
         let mut runtime = Runtime::default();
-        runtime.register_host_memory("env", "m", MemType(Limit { min: 1, max: None }))?;
+        runtime.register_host_memory("env", "m", &MemType(Limit { min: 1, max: None }))?;
 
         let r = runtime.load_module(&bytes);
         assert!(
@@ -1093,7 +1093,7 @@ mod tests {
         runtime.register_host_memory(
             "env",
             "m",
-            MemType(Limit {
+            &MemType(Limit {
                 min: 1,
                 max: Some(8),
             }),

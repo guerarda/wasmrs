@@ -133,7 +133,7 @@ impl fmt::Display for Value {
             Self::I64(v) => write!(f, "i64({v})"),
             Self::F32(v) => write!(f, "f32({v})"),
             Self::F64(v) => write!(f, "f64({v})"),
-            Self::Ref(v) => write!(f, "{}", v),
+            Self::Ref(v) => write!(f, "{v}"),
         }
     }
 }

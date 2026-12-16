@@ -32,7 +32,7 @@ pub enum FuncBody {
 impl fmt::Debug for FuncBody {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         match self {
-            Self::Wasm(w) => write!(f, "Wasm Function({:?})", w),
+            Self::Wasm(w) => write!(f, "Wasm Function({w:?})"),
             Self::Host(_) => write!(f, "Host Function"),
         }
     }
@@ -93,10 +93,7 @@ impl MemoryInstance {
 
     pub(super) fn grow(&mut self, n_pages: u32) -> Option<u32> {
         let sz = self.size();
-        let new_sz = match sz.checked_add(n_pages) {
-            Some(n) => n,
-            _ => return None,
-        };
+        let new_sz = sz.checked_add(n_pages)?;
 
         if new_sz > MAX_WASM_32BIT_MEMORY_PAGES {
             return None;
@@ -287,11 +284,7 @@ impl TableInstance {
 
     pub(super) fn grow(&mut self, inc: u32, val: Ref) -> Option<u32> {
         let len = self.refs.len();
-        let new_len = match len.checked_add(inc as usize) {
-            Some(n) => n,
-            _ => return None,
-        };
-
+        let new_len = len.checked_add(inc as usize)?;
         if new_len > MAX_WASM_TABLE_LEN {
             return None;
         }

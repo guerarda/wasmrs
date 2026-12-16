@@ -128,7 +128,7 @@ pub fn setup_spectest(runtime: &mut Runtime) {
     let _ = runtime.register_host_memory(
         "spectest",
         "memory",
-        MemType(Limit {
+        &MemType(Limit {
             min: 1,
             max: Some(2),
         }),

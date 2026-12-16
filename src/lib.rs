@@ -31,10 +31,10 @@ pub enum Error {
 impl std::fmt::Display for Error {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         match self {
-            Error::Malformed(e) => write!(f, "malformed module: {}", e),
-            Error::Invalid(e) => write!(f, "invalid module: {}", e),
-            Error::Unlinkable(e) => write!(f, "unlinkable: {}", e),
-            Error::Trap(e) => write!(f, "trap: {}", e),
+            Error::Malformed(e) => write!(f, "malformed module: {e}"),
+            Error::Invalid(e) => write!(f, "invalid module: {e}"),
+            Error::Unlinkable(e) => write!(f, "unlinkable: {e}"),
+            Error::Trap(e) => write!(f, "trap: {e}"),
         }
     }
 }

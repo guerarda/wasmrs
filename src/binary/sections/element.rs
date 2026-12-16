@@ -114,12 +114,12 @@ impl SectionEntry for ElementSegment {
         let items = if flag & 0b100 != 0 {
             // Bit 2 is set, use element type and expressions.
             // For flag == 4, rt is implied to be ref func.
-            let rt = if flag != 4 {
+            let rt = if flag == 4 {
+                RefType::Func
+            } else {
                 reader
                     .read()
                     .map_err(ElementSectionReadError::ItemsRefType)?
-            } else {
-                RefType::Func
             };
             let exprs: Vec<ConstExpression> = reader
                 .read()

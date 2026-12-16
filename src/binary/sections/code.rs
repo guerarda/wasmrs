@@ -23,6 +23,12 @@ pub type CodeSection = Vec<CodeEntry>;
 
 impl SectionEntry for CodeEntry {
     fn decode(reader: &mut Reader) -> result::Result<Self, SectionErrorKind> {
+        enum CtrlFrame {
+            Function,
+            Block,
+            Loop,
+            If(bool),
+        }
         let size = reader
             .read_u32()
             .map_err(CodeSectionReadError::FunctionCodeSize)?;
@@ -39,12 +45,6 @@ impl SectionEntry for CodeEntry {
             .try_fold(0u32, |acc, &FuncLocal { count, .. }| acc.checked_add(count))
             .ok_or(CodeSectionReadError::TooManyLocals)?;
 
-        enum CtrlFrame {
-            Function,
-            Block,
-            Loop,
-            If(bool),
-        }
         let mut stack: Vec<CtrlFrame> = vec![CtrlFrame::Function];
         let mut body = vec![];
 
