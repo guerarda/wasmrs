@@ -109,7 +109,7 @@ impl TryFrom<u8> for SectionId {
 /// Section ids do not always correspond to the order of sections in
 /// the encoding of a module.
 impl SectionId {
-    pub fn order(&self) -> u8 {
+    pub fn order(self) -> u8 {
         match self {
             Self::Custom => 0,
             Self::Type => 1,

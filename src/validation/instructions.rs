@@ -10,14 +10,14 @@ use crate::validation::{Context, CtrlFrame, IndexValidationError, Validator, Val
 
 /// Converts a Block Type into a ([t1*], [t2*])
 fn block_type(
-    bt: &BlockType,
+    bt: BlockType,
     ctx: &Context,
 ) -> result::Result<(Vec<ValueType>, Vec<ValueType>), InstructionValidationError> {
     Ok(match bt {
         BlockType::Empty => (vec![], vec![]),
         BlockType::Value(vt) => (vec![], vec![vt.into()]),
         BlockType::Index(idx) => {
-            let t = ctx.type_at(*idx)?;
+            let t = ctx.type_at(idx)?;
             (
                 t.params.iter().copied().map(|v| (&v).into()).collect(),
                 t.results.iter().copied().map(|v| (&v).into()).collect(),
@@ -172,18 +172,18 @@ impl Validator {
             Instruction::Unreachable => self.unreachable(),
             Instruction::Nop => (),
             Instruction::Block(bt) => {
-                let (t1, t2) = block_type(bt, ctx)?;
+                let (t1, t2) = block_type(*bt, ctx)?;
                 self.pop_vals_expect(&t1)?;
                 self.push_ctrl(Instruction::Block(*bt), t1, t2);
             }
             Instruction::Loop(bt) => {
-                let (t1, t2) = block_type(bt, ctx)?;
+                let (t1, t2) = block_type(*bt, ctx)?;
                 self.pop_vals_expect(&t1)?;
                 self.push_ctrl(Instruction::Loop(*bt), t1, t2);
             }
             Instruction::If(bt) => {
                 // [t1* i32] -> [t2*]
-                let (t1, t2) = block_type(bt, ctx)?;
+                let (t1, t2) = block_type(*bt, ctx)?;
 
                 self.pop_val_expect(ValueType::I32)?;
                 self.pop_vals_expect(&t1)?;

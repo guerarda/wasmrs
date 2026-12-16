@@ -352,7 +352,7 @@ impl<'a> ExecutionContext<'a> {
     }
 
     /// Returns the numbers of parameters and results for the block
-    fn block_arity(bt: &BlockType, module_inst: &ModuleInstance) -> (u32, u32) {
+    fn block_arity(bt: BlockType, module_inst: &ModuleInstance) -> (u32, u32) {
         match bt {
             BlockType::Empty => (0, 0),
             BlockType::Value(_) => (0, 1),
@@ -366,7 +366,7 @@ impl<'a> ExecutionContext<'a> {
     fn branch(
         value_stack: &mut ValueStack,
         call_stack: &mut Vec<Frame>,
-        label_idx: &LabelIndex,
+        label_idx: LabelIndex,
     ) -> result::Result<(), RuntimeError> {
         let frame = call_stack.last_mut().unwrap();
         let n = label_idx.as_usize();
@@ -378,7 +378,7 @@ impl<'a> ExecutionContext<'a> {
             return Ok(());
         }
 
-        let label = frame.pop_nth_label(*label_idx);
+        let label = frame.pop_nth_label(label_idx);
         value_stack.unwind(label.sp, label.br_arity);
         frame.pc = label.pc;
         Ok(())
@@ -444,7 +444,7 @@ impl<'a> ExecutionContext<'a> {
                     }
                     Instruction::Nop => continue,
                     Instruction::Block(bt) => {
-                        let (n_params, n_results) = Self::block_arity(bt, module_inst);
+                        let (n_params, n_results) = Self::block_arity(*bt, module_inst);
                         let end = Self::find_block_end(instrs, frame.pc);
                         frame.enter_block(
                             n_results,
@@ -453,7 +453,7 @@ impl<'a> ExecutionContext<'a> {
                         );
                     }
                     Instruction::Loop(bt) => {
-                        let (n_params, n_results) = Self::block_arity(bt, module_inst);
+                        let (n_params, n_results) = Self::block_arity(*bt, module_inst);
                         frame.enter_loop(
                             n_params,
                             n_results,
@@ -462,7 +462,7 @@ impl<'a> ExecutionContext<'a> {
                         );
                     }
                     Instruction::If(bt) => {
-                        let (n_params, n_results) = Self::block_arity(bt, module_inst);
+                        let (n_params, n_results) = Self::block_arity(*bt, module_inst);
                         let (end, else_) = Self::find_if_else_end(instrs, frame.pc);
 
                         let cond = self.value_stack.pop_bool();
@@ -490,19 +490,19 @@ impl<'a> ExecutionContext<'a> {
                         }
                     },
                     Instruction::Br(label_idx) => {
-                        Self::branch(&mut self.value_stack, self.call_stack, label_idx)?;
+                        Self::branch(&mut self.value_stack, self.call_stack, *label_idx)?;
                     }
                     Instruction::BrIf(label_idx) => {
                         let cond = self.value_stack.pop_bool();
                         if cond {
-                            Self::branch(&mut self.value_stack, self.call_stack, label_idx)?;
+                            Self::branch(&mut self.value_stack, self.call_stack, *label_idx)?;
                         }
                     }
                     Instruction::BrTable(br_idx) => {
                         let i = self.value_stack.pop_i32() as usize;
 
                         let label_idx = br_idx.labels.get(i).unwrap_or(&br_idx.default);
-                        Self::branch(&mut self.value_stack, self.call_stack, label_idx)?;
+                        Self::branch(&mut self.value_stack, self.call_stack, *label_idx)?;
                     }
                     Instruction::Return => {
                         self.value_stack.unwind(frame.sp, frame.arity);

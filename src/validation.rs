@@ -42,15 +42,15 @@ pub enum ValueType {
 }
 
 impl ValueType {
-    fn is_num(&self) -> bool {
+    fn is_num(self) -> bool {
         matches!(self, Self::I32 | Self::I64 | Self::F32 | Self::F64)
     }
 
-    fn is_vec(&self) -> bool {
+    fn is_vec(self) -> bool {
         matches!(self, Self::V128)
     }
 
-    fn is_ref(&self) -> bool {
+    fn is_ref(self) -> bool {
         matches!(self, Self::Ref(_))
     }
 }
