@@ -182,8 +182,8 @@ impl<'a> ModuleReader<'a> {
             let end = start + size as u64;
 
             let info = SectionInfo {
-                offset,
                 id,
+                offset,
                 start,
                 end,
                 size,
@@ -292,7 +292,7 @@ pub fn decode_bytes(bytes: Vec<u8>) -> result::Result<Module, MalformedError> {
                         .map_err(MalformedError::Section)?,
                 )
             }
-        };
+        }
     }
 
     // Verify that Function & Code have consistent length

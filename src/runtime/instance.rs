@@ -112,7 +112,7 @@ impl ModuleRegistry {
                 return (mh, host);
             }
             panic!("name exist but doesn't map to a module");
-        };
+        }
         let mh = ModuleHandle(self.next_handle);
         self.next_handle += 1;
         self.names.insert(name.to_string(), mh);
