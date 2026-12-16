@@ -195,7 +195,7 @@ impl Validator {
                 if !matches!(frame.opcode, Instruction::If(_)) {
                     return Err(InstructionValidationError::else_without_matching_if());
                 }
-                self.push_ctrl(Instruction::Else, frame.start_types, frame.end_types)
+                self.push_ctrl(Instruction::Else, frame.start_types, frame.end_types);
             }
             Instruction::End => {
                 let frame = self.pop_ctrl()?;
@@ -496,7 +496,7 @@ impl Validator {
             | Instruction::F64Ge => self.validate_compop(ValType::F64)?,
 
             Instruction::I32Clz | Instruction::I32Ctz | Instruction::I32Popcnt => {
-                self.validate_unop(ValType::I32)?
+                self.validate_unop(ValType::I32)?;
             }
             Instruction::I32Add
             | Instruction::I32Sub
@@ -515,7 +515,7 @@ impl Validator {
             | Instruction::I32Rotr => self.validate_binop(ValType::I32)?,
 
             Instruction::I64Clz | Instruction::I64Ctz | Instruction::I64Popcnt => {
-                self.validate_unop(ValType::I64)?
+                self.validate_unop(ValType::I64)?;
             }
 
             Instruction::I64Add
@@ -571,16 +571,16 @@ impl Validator {
                 self.validate_convop(ValType::F32, ValType::I32)?;
             }
             Instruction::I32TruncF64S | Instruction::I32TruncF64U => {
-                self.validate_convop(ValType::F64, ValType::I32)?
+                self.validate_convop(ValType::F64, ValType::I32)?;
             }
             Instruction::I64ExtendI32S | Instruction::I64ExtendI32U => {
-                self.validate_convop(ValType::I32, ValType::I64)?
+                self.validate_convop(ValType::I32, ValType::I64)?;
             }
             Instruction::I64TruncF32S | Instruction::I64TruncF32U => {
-                self.validate_convop(ValType::F32, ValType::I64)?
+                self.validate_convop(ValType::F32, ValType::I64)?;
             }
             Instruction::I64TruncF64S | Instruction::I64TruncF64U => {
-                self.validate_convop(ValType::F64, ValType::I64)?
+                self.validate_convop(ValType::F64, ValType::I64)?;
             }
             Instruction::F32ConvertI32S | Instruction::F32ConvertI32U => {
                 self.validate_convop(ValType::I32, ValType::F32)?;
@@ -596,7 +596,7 @@ impl Validator {
                 self.validate_convop(ValType::I32, ValType::F64)?;
             }
             Instruction::F64ConvertI64S | Instruction::F64ConvertI64U => {
-                self.validate_convop(ValType::I64, ValType::F64)?
+                self.validate_convop(ValType::I64, ValType::F64)?;
             }
             Instruction::F64PromoteF32 => self.validate_convop(ValType::F32, ValType::F64)?,
 
@@ -605,10 +605,10 @@ impl Validator {
             Instruction::F32ReinterpretI32 => self.validate_convop(ValType::I32, ValType::F32)?,
             Instruction::F64ReinterpretI64 => self.validate_convop(ValType::I64, ValType::F64)?,
             Instruction::I32Extend8S | Instruction::I32Extend16S => {
-                self.validate_convop(ValType::I32, ValType::I32)?
+                self.validate_convop(ValType::I32, ValType::I32)?;
             }
             Instruction::I64Extend8S | Instruction::I64Extend16S | Instruction::I64Extend32S => {
-                self.validate_convop(ValType::I64, ValType::I64)?
+                self.validate_convop(ValType::I64, ValType::I64)?;
             }
 
             Instruction::RefNull(rt) => self.push_val(ValueType::Ref(*rt)),
@@ -627,20 +627,20 @@ impl Validator {
                     return Err(InstructionValidationError::undeclared_function_reference());
                 }
 
-                self.push_val(ValueType::Ref(RefType::Func))
+                self.push_val(ValueType::Ref(RefType::Func));
             }
 
             Instruction::I32TruncSatF32S | Instruction::I32TruncSatF32U => {
-                self.validate_convop(ValType::F32, ValType::I32)?
+                self.validate_convop(ValType::F32, ValType::I32)?;
             }
             Instruction::I32TruncSatF64S | Instruction::I32TruncSatF64U => {
-                self.validate_convop(ValType::F64, ValType::I32)?
+                self.validate_convop(ValType::F64, ValType::I32)?;
             }
             Instruction::I64TruncSatF32S | Instruction::I64TruncSatF32U => {
-                self.validate_convop(ValType::F32, ValType::I64)?
+                self.validate_convop(ValType::F32, ValType::I64)?;
             }
             Instruction::I64TruncSatF64S | Instruction::I64TruncSatF64U => {
-                self.validate_convop(ValType::F64, ValType::I64)?
+                self.validate_convop(ValType::F64, ValType::I64)?;
             }
             Instruction::MemoryInit((dataidx, memidx)) => {
                 // [at, i32, i32] -> []

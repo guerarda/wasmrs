@@ -30,7 +30,7 @@ pub(super) fn validate(
                         source: IndexValidationError::function(*idx, ctx.funcs.len()).into(),
                     });
                 }
-                stack.push(ValueType::Ref(RefType::Func))
+                stack.push(ValueType::Ref(RefType::Func));
             }
             Instruction::GlobalGet(idx) => {
                 let gt = ctx.imported_global_at(*idx).map_err(|e| {
@@ -75,7 +75,7 @@ fn fmt_value_type_vec(f: &mut fmt::Formatter<'_>, items: &[ValueType]) -> fmt::R
         if i > 0 {
             write!(f, ", ")?;
         }
-        write!(f, "{item}")?
+        write!(f, "{item}")?;
     }
     write!(f, "]")
 }

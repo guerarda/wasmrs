@@ -329,7 +329,7 @@ impl Runtime {
                 }
                 Instruction::RefNull(rt) => value_stack.push(Value::Ref(Ref::Null(*rt))),
                 Instruction::RefFunc(fi) => {
-                    value_stack.push(Value::Ref(Ref::Func(module.funcs[fi.as_usize()])))
+                    value_stack.push(Value::Ref(Ref::Func(module.funcs[fi.as_usize()])));
                 }
                 _ => return Err(RuntimeError::internal("invalid const expression")),
             }

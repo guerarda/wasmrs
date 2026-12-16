@@ -194,7 +194,7 @@ impl ValueStack {
     }
 
     fn push(&mut self, value: Value) {
-        self.stack.push(value)
+        self.stack.push(value);
     }
 
     fn top(&self) -> &Value {
@@ -204,7 +204,7 @@ impl ValueStack {
     }
 
     fn extend(&mut self, values: Vec<Value>) {
-        self.stack.extend(values)
+        self.stack.extend(values);
     }
 
     fn truncate(&mut self, len: usize) {
@@ -213,7 +213,7 @@ impl ValueStack {
             "truncate to {len} on stack of {}: stack height guarenteed by validation",
             self.stack.len()
         );
-        self.stack.truncate(len)
+        self.stack.truncate(len);
     }
 
     fn unwind(&mut self, sp: usize, arity: u32) {
@@ -553,7 +553,7 @@ impl<'a> ExecutionContext<'a> {
                             .locals
                             .get(idx)
                             .expect("local index guaranteed by validation");
-                        self.value_stack.push(*v)
+                        self.value_stack.push(*v);
                     }
                     Instruction::LocalSet(idx) => {
                         let v = self.value_stack.pop();
@@ -786,33 +786,33 @@ impl<'a> ExecutionContext<'a> {
                     Instruction::I32Or => binary_op!(self, I32, BitOr::bitor),
                     Instruction::I32Xor => binary_op!(self, I32, BitXor::bitxor),
                     Instruction::I32Shl => {
-                        binary_op!(self, I32, |a: i32, b| a.wrapping_shl(b as u32))
+                        binary_op!(self, I32, |a: i32, b| a.wrapping_shl(b as u32));
                     }
                     Instruction::I32ShrS => {
-                        binary_op!(self, I32, |a: i32, b| a.wrapping_shr(b as u32))
+                        binary_op!(self, I32, |a: i32, b| a.wrapping_shr(b as u32));
                     }
                     Instruction::I32ShrU => {
-                        binary_op!(self, u32, I32, |a: u32, b| a.wrapping_shr(b))
+                        binary_op!(self, u32, I32, |a: u32, b| a.wrapping_shr(b));
                     }
                     Instruction::I32Rotl => {
-                        binary_op!(self, I32, |a: i32, b| a.rotate_left(b as u32))
+                        binary_op!(self, I32, |a: i32, b| a.rotate_left(b as u32));
                     }
                     Instruction::I32Rotr => {
-                        binary_op!(self, I32, |a: i32, b| a.rotate_right(b as u32))
+                        binary_op!(self, I32, |a: i32, b| a.rotate_right(b as u32));
                     }
 
                     Instruction::I64Clz => {
-                        unary_op!(self, I64, |a: i64| i64::from(a.leading_zeros()))
+                        unary_op!(self, I64, |a: i64| i64::from(a.leading_zeros()));
                     }
                     Instruction::I64Ctz => {
-                        unary_op!(self, I64, |a: i64| i64::from(a.trailing_zeros()))
+                        unary_op!(self, I64, |a: i64| i64::from(a.trailing_zeros()));
                     }
                     Instruction::I64Popcnt => {
-                        unary_op!(self, I64, |a: i64| i64::from(a.count_ones()))
+                        unary_op!(self, I64, |a: i64| i64::from(a.count_ones()));
                     }
 
                     Instruction::I64Add => {
-                        binary_op!(self, I64, |a: i64, b: i64| a.wrapping_add(b))
+                        binary_op!(self, I64, |a: i64, b: i64| a.wrapping_add(b));
                     }
                     Instruction::I64Sub => binary_op!(self, I64, |a: i64, b| a.wrapping_sub(b)),
                     Instruction::I64Mul => binary_op!(self, I64, |a: i64, b| a.wrapping_mul(b)),
@@ -842,20 +842,20 @@ impl<'a> ExecutionContext<'a> {
                     Instruction::I64Or => binary_op!(self, I64, BitOr::bitor),
                     Instruction::I64Xor => binary_op!(self, I64, BitXor::bitxor),
                     Instruction::I64Shl => {
-                        binary_op!(self, I64, |a: i64, b| a.wrapping_shl(b as u32))
+                        binary_op!(self, I64, |a: i64, b| a.wrapping_shl(b as u32));
                     }
                     Instruction::I64ShrS => {
-                        binary_op!(self, I64, |a: i64, b| a.wrapping_shr(b as u32))
+                        binary_op!(self, I64, |a: i64, b| a.wrapping_shr(b as u32));
                     }
                     Instruction::I64ShrU => {
                         binary_op!(self, I64, |a: i64, b| (a as u64).wrapping_shr(b as u32)
-                            as i64)
+                            as i64);
                     }
                     Instruction::I64Rotl => {
-                        binary_op!(self, I64, |a: i64, b| a.rotate_left(b as u32))
+                        binary_op!(self, I64, |a: i64, b| a.rotate_left(b as u32));
                     }
                     Instruction::I64Rotr => {
-                        binary_op!(self, I64, |a: i64, b| a.rotate_right(b as u32))
+                        binary_op!(self, I64, |a: i64, b| a.rotate_right(b as u32));
                     }
 
                     // Float 32
@@ -877,7 +877,7 @@ impl<'a> ExecutionContext<'a> {
                             f32::NAN
                         } else {
                             a.min(b)
-                        })
+                        });
                     }
 
                     Instruction::F32Max => {
@@ -885,10 +885,10 @@ impl<'a> ExecutionContext<'a> {
                             f32::NAN
                         } else {
                             a.max(b)
-                        })
+                        });
                     }
                     Instruction::F32Copysign => {
-                        binary_op!(self, F32, |a: f32, b: f32| a.copysign(b))
+                        binary_op!(self, F32, |a: f32, b: f32| a.copysign(b));
                     }
 
                     // Float 64
@@ -946,7 +946,7 @@ impl<'a> ExecutionContext<'a> {
                         try_conv_op!(self, F64, I32, trunc!(f64, u32, i32));
                     }
                     Instruction::I64ExtendI32S => {
-                        conv_op!(self, I32, I64, i64::from)
+                        conv_op!(self, I32, I64, i64::from);
                     }
                     Instruction::I64ExtendI32U => {
                         conv_op!(self, I32, I64, |a| i64::from(a as u32));
@@ -1021,14 +1021,14 @@ impl<'a> ExecutionContext<'a> {
                         let v = self.value_stack.pop();
                         match v {
                             Value::Ref(r) => {
-                                self.value_stack.push(Value::I32(i32::from(r.is_null())))
+                                self.value_stack.push(Value::I32(i32::from(r.is_null())));
                             }
                             _ => unreachable!(),
                         }
                     }
                     Instruction::RefFunc(fi) => {
                         let addr = module_inst.funcs[fi.0 as usize];
-                        self.value_stack.push(Value::Ref(Ref::Func(addr)))
+                        self.value_stack.push(Value::Ref(Ref::Func(addr)));
                     }
                     Instruction::I32TruncSatF32S => {
                         conv_op!(self, F32, I32, |a: f32| a as i32);

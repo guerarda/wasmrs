@@ -42,7 +42,7 @@ pub(crate) fn validate(ctx: &Context, module: &Module) -> result::Result<(), Val
                                 source: e,
                             },
                         }
-                    })?
+                    })?;
                 }
                 *rt
             }

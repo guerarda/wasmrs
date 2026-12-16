@@ -222,7 +222,7 @@ fn collect_declared_function_refs(module: &Module) -> HashSet<FuncIndex> {
         match &e.items {
             ElementSegmentItems::Functions(items) => refs.extend(items.iter().copied()),
             ElementSegmentItems::Expressions(_, exprs) => {
-                refs.extend(exprs.iter().flat_map(|expr| expr.function_refs()))
+                refs.extend(exprs.iter().flat_map(|expr| expr.function_refs()));
             }
         }
     }

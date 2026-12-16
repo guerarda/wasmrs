@@ -6,11 +6,11 @@ use crate::validation::{CtrlFrame, Validator, ValueType};
 
 impl Validator {
     pub fn push_val(&mut self, val: ValueType) {
-        self.vals.push(val)
+        self.vals.push(val);
     }
 
     pub fn push_vals(&mut self, vals: &[ValueType]) {
-        self.vals.extend_from_slice(vals)
+        self.vals.extend_from_slice(vals);
     }
 
     pub fn pop_vals_expect(

@@ -58,7 +58,7 @@ pub(crate) fn validate(ctx: &Context, module: &Module) -> result::Result<(), Val
             .map_err(|e| ValidationError::Function {
                 index: index + ctx.imported_funcs_count,
                 source: e,
-            })?
+            })?;
     }
     Ok(())
 }

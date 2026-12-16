@@ -69,9 +69,9 @@ impl Frame {
     }
 
     pub fn enter_block(&mut self, arity: u32, pc: isize, sp: usize) {
-        self.labels.push(Label::new(arity, arity, pc, sp))
+        self.labels.push(Label::new(arity, arity, pc, sp));
     }
     pub fn enter_loop(&mut self, br_arity: u32, end_arity: u32, pc: isize, sp: usize) {
-        self.labels.push(Label::new(br_arity, end_arity, pc, sp))
+        self.labels.push(Label::new(br_arity, end_arity, pc, sp));
     }
 }
