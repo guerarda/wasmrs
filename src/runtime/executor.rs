@@ -50,7 +50,7 @@ macro_rules! comp_op {
             (Value::$variant(a), Value::$variant(b)) => $op(a, b),
             _ => unreachable!(),
         };
-        $self.value_stack.push(Value::I32(res as _));
+        $self.value_stack.push(Value::I32(i32::from(res)));
     }};
 
     ($self:expr, $ty:ty, $variant:ident, $op:expr) => {{
@@ -60,7 +60,7 @@ macro_rules! comp_op {
             (Value::$variant(a), Value::$variant(b)) => $op(a as $ty, b as $ty),
             _ => unreachable!(),
         };
-        $self.value_stack.push(Value::I32(res as _));
+        $self.value_stack.push(Value::I32(i32::from(res)));
     }};
 }
 
