@@ -18,6 +18,18 @@ criterion = "0.8.2"
 libtest-mimic = "0.8.1"
 wat = "1.261.0"
 
+[lints.clippy]
+pedantic = { level = "warn", priority = -1 }
+match_same_arms = "allow"
+cast_possible_truncation = "allow"
+too_many_lines = "allow"
+cast_sign_loss = "allow"
+cast_precision_loss = "allow"
+cast_possible_wrap = "allow"
+float_cmp = "allow"
+missing_panics_doc = "allow"
+missing_errors_doc = "allow"
+
 [[bin]]
 name = "wast_debug"
 path = "tools/wast_debug.rs"
@@ -36,6 +48,5 @@ name = "wast_runner"
 harness = false
 required-features = ["spec-tests"]
 
-# Keep symbols so profilers (samply, Instruments) can resolve bench frames
 [profile.bench]
 debug = true
