@@ -209,7 +209,7 @@ impl<'a> io::Read for Reader<'a> {
 
 pub type Result<T> = result::Result<T, ReadError>;
 
-/// FromReader Trait
+/// `FromReader` Trait
 pub trait FromReader<'a>: Sized {
     type Error;
 

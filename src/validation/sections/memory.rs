@@ -49,7 +49,7 @@ pub(crate) fn validate_memory_limit(memtype: &MemType) -> result::Result<(), Lim
     Ok(())
 }
 
-/// Memory ValidationError
+/// Memory Validation Error
 #[derive(Debug)]
 #[non_exhaustive]
 pub enum MemoryValidationError {

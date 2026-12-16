@@ -10,7 +10,7 @@ use crate::runtime::value::Value;
 /// on an `end` instruction, `end_arity` values needs to be left on the stack
 /// Whereas on looping, `br_arity` value sshould remain on the stack.
 ///
-/// For regualar blocks, the br_arity and end_arity is the same.
+/// For regualar blocks, the `br_arity` and `end_arity` is the same.
 #[derive(Debug, Clone)]
 pub struct Label {
     pub br_arity: u32,

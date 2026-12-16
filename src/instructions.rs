@@ -13,7 +13,7 @@ use crate::binary::types::{
 ///    OpCodeWithArg(u32),
 /// }
 /// ```
-/// And the match arms for the decode_instruction function.
+/// And the match arms for the `decode_instruction` function.
 macro_rules! instructions {
     (
         $($name:ident $(($arg:ty))? : $opcode:literal : $instr_name:literal,)*

@@ -86,7 +86,7 @@ impl<'a> FromReader<'a> for MemIndex {
     }
 }
 
-/// RefType
+/// `RefType`
 #[repr(u8)]
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum RefType {
@@ -136,7 +136,7 @@ impl fmt::Display for RefType {
     }
 }
 
-/// ValType
+/// `ValType`
 #[repr(u8)]
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum ValType {

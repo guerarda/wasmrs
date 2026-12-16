@@ -50,7 +50,7 @@ fn local_type(
     ))
 }
 
-/// Returns the label_types for the nth frame from the top
+/// Returns the `label_types` for the nth frame from the top
 fn label_types(n: LabelIndex, frames: &[CtrlFrame]) -> &[ValueType] {
     let frame = &frames[frames.len() - n.as_usize() - 1];
     if matches!(frame.opcode, Instruction::Loop(_)) {

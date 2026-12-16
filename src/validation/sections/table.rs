@@ -40,7 +40,7 @@ pub(crate) fn validate(ctx: &Context, module: &Module) -> result::Result<(), Val
     Ok(())
 }
 
-/// Table ValidationError
+/// Table Validation Error
 #[derive(Debug)]
 #[non_exhaustive]
 pub enum TableValidationError {
