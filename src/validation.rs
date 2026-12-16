@@ -14,8 +14,8 @@ use crate::binary::sections::import::ImportDesc;
 use crate::binary::sections::memory::MemType;
 use crate::binary::sections::table::TableType;
 use crate::binary::types::{
-    DataIndex, ElementIndex, FuncIndex, FuncType, GlobalIndex, MemIndex, RefType, TableIndex,
-    TypeIndex, ValType,
+    ConstExpression, DataIndex, ElementIndex, FuncIndex, FuncType, GlobalIndex, MemIndex, RefType,
+    TableIndex, TypeIndex, ValType,
 };
 use crate::instructions::Instruction;
 use crate::validation::function::FunctionValidationError;
@@ -222,7 +222,7 @@ fn collect_declared_function_refs(module: &Module) -> HashSet<FuncIndex> {
         match &e.items {
             ElementSegmentItems::Functions(items) => refs.extend(items.iter().copied()),
             ElementSegmentItems::Expressions(_, exprs) => {
-                refs.extend(exprs.iter().flat_map(|expr| expr.function_refs()));
+                refs.extend(exprs.iter().flat_map(ConstExpression::function_refs));
             }
         }
     }

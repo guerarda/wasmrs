@@ -273,8 +273,12 @@ impl Validator {
                     ftype.params.iter().copied().map(|v| v.into()).collect();
                 self.pop_vals_expect(&params)?;
 
-                let results: Vec<ValueType> =
-                    ftype.results.iter().copied().map(|v| v.into()).collect();
+                let results: Vec<ValueType> = ftype
+                    .results
+                    .iter()
+                    .copied()
+                    .map(std::convert::Into::into)
+                    .collect();
 
                 self.push_vals(&results);
             }
