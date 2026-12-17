@@ -12,15 +12,15 @@ use crate::validation::{Context, CtrlFrame, IndexValidationError, OperandType, V
 fn block_type(
     bt: BlockType,
     ctx: &Context,
-) -> result::Result<(Vec<OperandType>, Vec<OperandType>), InstructionValidationError> {
+) -> result::Result<(Vec<ValType>, Vec<ValType>), InstructionValidationError> {
     Ok(match bt {
         BlockType::Empty => (vec![], vec![]),
         BlockType::Value(vt) => (vec![], vec![vt.into()]),
         BlockType::Index(idx) => {
             let t = ctx.type_at(idx)?;
             (
-                t.params.iter().copied().map(|v| (&v).into()).collect(),
-                t.results.iter().copied().map(|v| (&v).into()).collect(),
+                t.params.iter().copied().collect(),
+                t.results.iter().copied().collect(),
             )
         }
     })
@@ -51,7 +51,7 @@ fn local_type(
 }
 
 /// Returns the `label_types` for the nth frame from the top
-fn label_types(n: LabelIndex, frames: &[CtrlFrame]) -> &[OperandType] {
+fn label_types(n: LabelIndex, frames: &[CtrlFrame]) -> &[ValType] {
     let frame = &frames[frames.len() - n.as_usize() - 1];
     if matches!(frame.opcode, Instruction::Loop(_)) {
         &frame.start_types
@@ -79,7 +79,6 @@ impl Validator {
         valtype: ValType,
     ) -> result::Result<(), InstructionValidationError> {
         // [t t] -> [t]
-        let valtype = valtype.into();
         self.pop_val_expect(valtype)?;
         self.pop_val_expect(valtype)?;
         self.push_val(valtype);
@@ -91,7 +90,6 @@ impl Validator {
         valtype: ValType,
     ) -> result::Result<(), InstructionValidationError> {
         // [t] -> [t]
-        let valtype = valtype.into();
         self.pop_val_expect(valtype)?;
         self.push_val(valtype);
         Ok(())
@@ -103,8 +101,6 @@ impl Validator {
         to_valtype: ValType,
     ) -> result::Result<(), InstructionValidationError> {
         // [t1] -> [t2]
-        let from_valtype = from_valtype.into();
-        let to_valtype = to_valtype.into();
         self.pop_val_expect(from_valtype)?;
         self.push_val(to_valtype);
         Ok(())
@@ -115,7 +111,6 @@ impl Validator {
         valtype: ValType,
     ) -> result::Result<(), InstructionValidationError> {
         // [t t] -> [i32]
-        let valtype = valtype.into();
         self.pop_val_expect(valtype)?;
         self.pop_val_expect(valtype)?;
         self.push_val(OperandType::I32);
@@ -137,7 +132,7 @@ impl Validator {
 
         // [i32] -> [t]
         self.pop_val_expect(OperandType::I32)?;
-        self.push_val(valuetype.into());
+        self.push_val(valuetype);
         Ok(())
     }
 
@@ -155,7 +150,7 @@ impl Validator {
         Self::validate_mem_alignment(memarg, byte_size)?;
 
         // [i32 t] -> []
-        self.pop_val_expect(valuetype.into())?;
+        self.pop_val_expect(valuetype)?;
         self.pop_val_expect(OperandType::I32)?;
         Ok(())
     }
@@ -249,7 +244,9 @@ impl Validator {
                     }
                     let mut actual = self.pop_vals_expect(&n_types)?;
                     actual.reverse();
-                    self.push_vals(&actual);
+                    for v in actual {
+                        self.push_val(v);
+                    }
                 }
 
                 self.pop_vals_expect(&m_types)?;
@@ -269,14 +266,8 @@ impl Validator {
             Instruction::Call(idx) => {
                 // [t1*] -> [t2*]
                 let ftype = ctx.func_at(*idx)?;
-                let params: Vec<OperandType> =
-                    ftype.params.iter().copied().map(Into::into).collect();
-                self.pop_vals_expect(&params)?;
-
-                let results: Vec<OperandType> =
-                    ftype.results.iter().copied().map(Into::into).collect();
-
-                self.push_vals(&results);
+                self.pop_vals_expect(&ftype.params)?;
+                self.push_vals(&ftype.results);
             }
             Instruction::CallIndirect((type_idx, table_idx)) => {
                 // [t1* i32] -> [t2*]
@@ -288,14 +279,8 @@ impl Validator {
                 self.pop_val_expect(OperandType::I32)?;
 
                 let ftype = ctx.type_at(*type_idx)?;
-                let params: Vec<OperandType> =
-                    ftype.params.iter().copied().map(Into::into).collect();
-                self.pop_vals_expect(&params)?;
-
-                let results: Vec<OperandType> =
-                    ftype.results.iter().copied().map(Into::into).collect();
-
-                self.push_vals(&results);
+                self.pop_vals_expect(&ftype.params)?;
+                self.push_vals(&ftype.results);
             }
 
             Instruction::Drop => {
@@ -327,7 +312,6 @@ impl Validator {
                     return Err(InstructionValidationError::invalid_select_types());
                 };
 
-                let t = t.into();
                 self.pop_val_expect(OperandType::I32)?;
                 self.pop_val_expect(t)?;
                 self.pop_val_expect(t)?;
@@ -352,7 +336,7 @@ impl Validator {
             Instruction::GlobalGet(idx) => {
                 // [] -> [t]
                 let gt = ctx.global_at(*idx)?;
-                self.push_val(gt.into());
+                self.push_val(gt);
             }
             Instruction::GlobalSet(idx) => {
                 // [t] -> []
@@ -360,18 +344,18 @@ impl Validator {
                 if matches!(gt.mutflag, MutabilityFlag::Const) {
                     return Err(InstructionValidationError::immutable_global());
                 }
-                self.pop_val_expect(gt.into())?;
+                self.pop_val_expect(gt)?;
             }
             Instruction::TableGet(idx) => {
                 // [at] -> [t]
                 self.pop_val_expect(OperandType::I32)?;
                 let t = ctx.table_at(*idx)?;
-                self.push_val(t.elemtype.into());
+                self.push_val(t.elemtype);
             }
             Instruction::TableSet(idx) => {
                 // [at t] -> []
                 let t = ctx.table_at(*idx)?;
-                self.pop_val_expect(t.elemtype.into())?;
+                self.pop_val_expect(t.elemtype)?;
                 self.pop_val_expect(OperandType::I32)?;
             }
             Instruction::I32Load(memarg) => {
@@ -725,7 +709,7 @@ impl Validator {
                 // [t at] -> [at]
                 let tabletype = ctx.table_at(*idx)?;
                 self.pop_val_expect(OperandType::I32)?;
-                self.pop_val_expect(tabletype.elemtype.into())?;
+                self.pop_val_expect(tabletype.elemtype)?;
 
                 self.push_val(OperandType::I32);
             }
@@ -739,7 +723,7 @@ impl Validator {
                 self.pop_val_expect(OperandType::I32)?;
 
                 let tabletype = ctx.table_at(*idx)?;
-                self.pop_val_expect(tabletype.elemtype.into())?;
+                self.pop_val_expect(tabletype.elemtype)?;
 
                 self.pop_val_expect(OperandType::I32)?;
                 ctx.table_at(*idx)?;

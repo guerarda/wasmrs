@@ -437,8 +437,8 @@ impl fmt::Display for LimitValidationError {
 #[derive(Debug)]
 pub struct CtrlFrame {
     opcode: Instruction,
-    start_types: Vec<OperandType>,
-    end_types: Vec<OperandType>,
+    start_types: Vec<ValType>,
+    end_types: Vec<ValType>,
     height: usize,
     unreachable: bool,
 }

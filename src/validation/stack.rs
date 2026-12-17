@@ -1,21 +1,24 @@
 use std::result;
 
+use crate::ValType;
 use crate::instructions::Instruction;
 use crate::validation::instructions::InstructionValidationError;
 use crate::validation::{CtrlFrame, OperandType, Validator};
 
 impl Validator {
-    pub fn push_val(&mut self, val: OperandType) {
-        self.vals.push(val);
+    pub fn push_val(&mut self, val: impl Into<OperandType>) {
+        self.vals.push(val.into());
     }
 
-    pub fn push_vals(&mut self, vals: &[OperandType]) {
-        self.vals.extend_from_slice(vals);
+    pub fn push_vals(&mut self, vals: &[ValType]) {
+        for &v in vals {
+            self.push_val(v);
+        }
     }
 
     pub fn pop_vals_expect(
         &mut self,
-        expected: &[OperandType],
+        expected: &[ValType],
     ) -> result::Result<Vec<OperandType>, InstructionValidationError> {
         let mut res = vec![];
         for t in expected.iter().rev() {
@@ -40,9 +43,11 @@ impl Validator {
 
     pub fn pop_val_expect(
         &mut self,
-        expected: OperandType,
+        expected: impl Into<OperandType>,
     ) -> result::Result<OperandType, InstructionValidationError> {
         let actual = self.pop_val()?;
+        let expected = expected.into();
+
         if actual != expected && actual != OperandType::Unknown && expected != OperandType::Unknown
         {
             return Err(InstructionValidationError::type_mismatch());
@@ -58,12 +63,7 @@ impl Validator {
         Ok(actual)
     }
 
-    pub fn push_ctrl(
-        &mut self,
-        opcode: Instruction,
-        start: Vec<OperandType>,
-        end: Vec<OperandType>,
-    ) {
+    pub fn push_ctrl(&mut self, opcode: Instruction, start: Vec<ValType>, end: Vec<ValType>) {
         let height = self.vals.len();
         self.push_vals(&start);
         self.ctrls.push(CtrlFrame {
