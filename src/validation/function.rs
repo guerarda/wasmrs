@@ -6,7 +6,7 @@ use crate::binary::types::{FuncIndex, FuncType};
 use crate::instructions::Instruction;
 use crate::limits::MAX_WASM_FUNCTION_LOCALS;
 use crate::validation::instructions::InstructionValidationError;
-use crate::validation::{Context, IndexValidationError, ValidationError, Validator, ValueType};
+use crate::validation::{Context, IndexValidationError, OperandType, ValidationError, Validator};
 
 impl Validator {
     fn validate_function(
@@ -16,7 +16,7 @@ impl Validator {
         module: &Module,
         ctx: &Context,
     ) -> result::Result<(), FunctionValidationError> {
-        let end_types: Vec<ValueType> = functype.results.iter().map(ValueType::from).collect();
+        let end_types: Vec<OperandType> = functype.results.iter().map(OperandType::from).collect();
         self.push_ctrl(Instruction::Call(FuncIndex(0)), vec![], end_types);
 
         let local_count: u64 = functype.params.len() as u64

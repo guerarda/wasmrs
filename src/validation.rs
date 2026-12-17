@@ -31,7 +31,7 @@ mod sections;
 mod stack;
 
 #[derive(Debug, Clone, Copy, PartialEq)]
-pub enum ValueType {
+pub enum OperandType {
     I32,
     I64,
     F32,
@@ -41,7 +41,7 @@ pub enum ValueType {
     Unknown,
 }
 
-impl ValueType {
+impl OperandType {
     fn is_num(self) -> bool {
         matches!(self, Self::I32 | Self::I64 | Self::F32 | Self::F64)
     }
@@ -55,7 +55,7 @@ impl ValueType {
     }
 }
 
-impl From<&ValType> for ValueType {
+impl From<&ValType> for OperandType {
     fn from(value: &ValType) -> Self {
         match value {
             ValType::Ref(rt) => Self::Ref(*rt),
@@ -67,25 +67,25 @@ impl From<&ValType> for ValueType {
     }
 }
 
-impl From<ValType> for ValueType {
+impl From<ValType> for OperandType {
     fn from(value: ValType) -> Self {
         Self::from(&value)
     }
 }
 
-impl From<RefType> for ValueType {
+impl From<RefType> for OperandType {
     fn from(value: RefType) -> Self {
         Self::from(ValType::Ref(value))
     }
 }
 
-impl From<&GlobalType> for ValueType {
+impl From<&GlobalType> for OperandType {
     fn from(value: &GlobalType) -> Self {
         Self::from(value.type_)
     }
 }
 
-impl fmt::Display for ValueType {
+impl fmt::Display for OperandType {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         match self {
             Self::I32 => write!(f, "i32"),
@@ -437,15 +437,15 @@ impl fmt::Display for LimitValidationError {
 #[derive(Debug)]
 pub struct CtrlFrame {
     opcode: Instruction,
-    start_types: Vec<ValueType>,
-    end_types: Vec<ValueType>,
+    start_types: Vec<OperandType>,
+    end_types: Vec<OperandType>,
     height: usize,
     unreachable: bool,
 }
 
 #[derive(Debug, Default)]
 struct Validator {
-    vals: Vec<ValueType>,
+    vals: Vec<OperandType>,
     ctrls: Vec<CtrlFrame>,
 }
 

@@ -6,13 +6,13 @@ use crate::binary::sections::element::ElementSegmentItems;
 use crate::binary::sections::global::MutabilityFlag;
 use crate::binary::types::{BlockType, FuncType, LabelIndex, MemArg, MemIndex, RefType, ValType};
 use crate::instructions::Instruction;
-use crate::validation::{Context, CtrlFrame, IndexValidationError, Validator, ValueType};
+use crate::validation::{Context, CtrlFrame, IndexValidationError, OperandType, Validator};
 
 /// Converts a Block Type into a ([t1*], [t2*])
 fn block_type(
     bt: BlockType,
     ctx: &Context,
-) -> result::Result<(Vec<ValueType>, Vec<ValueType>), InstructionValidationError> {
+) -> result::Result<(Vec<OperandType>, Vec<OperandType>), InstructionValidationError> {
     Ok(match bt {
         BlockType::Empty => (vec![], vec![]),
         BlockType::Value(vt) => (vec![], vec![vt.into()]),
@@ -31,7 +31,7 @@ fn local_type(
     functype: &FuncType,
     locals: &[FuncLocal],
     idx: u32,
-) -> result::Result<ValueType, IndexValidationError> {
+) -> result::Result<OperandType, IndexValidationError> {
     if let Some(param) = functype.params.get(idx as usize) {
         return Ok(param.into());
     }
@@ -51,7 +51,7 @@ fn local_type(
 }
 
 /// Returns the `label_types` for the nth frame from the top
-fn label_types(n: LabelIndex, frames: &[CtrlFrame]) -> &[ValueType] {
+fn label_types(n: LabelIndex, frames: &[CtrlFrame]) -> &[OperandType] {
     let frame = &frames[frames.len() - n.as_usize() - 1];
     if matches!(frame.opcode, Instruction::Loop(_)) {
         &frame.start_types
@@ -118,7 +118,7 @@ impl Validator {
         let valtype = valtype.into();
         self.pop_val_expect(valtype)?;
         self.pop_val_expect(valtype)?;
-        self.push_val(ValueType::I32);
+        self.push_val(OperandType::I32);
         Ok(())
     }
 
@@ -136,7 +136,7 @@ impl Validator {
         Self::validate_mem_alignment(memarg, byte_size)?;
 
         // [i32] -> [t]
-        self.pop_val_expect(ValueType::I32)?;
+        self.pop_val_expect(OperandType::I32)?;
         self.push_val(valuetype.into());
         Ok(())
     }
@@ -156,7 +156,7 @@ impl Validator {
 
         // [i32 t] -> []
         self.pop_val_expect(valuetype.into())?;
-        self.pop_val_expect(ValueType::I32)?;
+        self.pop_val_expect(OperandType::I32)?;
         Ok(())
     }
 
@@ -185,7 +185,7 @@ impl Validator {
                 // [t1* i32] -> [t2*]
                 let (t1, t2) = block_type(*bt, ctx)?;
 
-                self.pop_val_expect(ValueType::I32)?;
+                self.pop_val_expect(OperandType::I32)?;
                 self.pop_vals_expect(&t1)?;
 
                 self.push_ctrl(Instruction::If(*bt), t1, t2);
@@ -219,7 +219,7 @@ impl Validator {
                 if self.ctrls.len() <= n.as_usize() {
                     return Err(InstructionValidationError::control_stack_underflow());
                 }
-                self.pop_val_expect(ValueType::I32)?;
+                self.pop_val_expect(OperandType::I32)?;
 
                 // FIXME Avoid Copy. pop_vals must be in ValueStack impl
                 let lt = label_types(*n, &self.ctrls).to_vec();
@@ -227,7 +227,7 @@ impl Validator {
                 self.push_vals(&lt);
             }
             Instruction::BrTable(idx) => {
-                self.pop_val_expect(ValueType::I32)?;
+                self.pop_val_expect(OperandType::I32)?;
 
                 // Verify the default target exists and get its arity
                 if self.ctrls.len() <= idx.default.as_usize() {
@@ -269,10 +269,11 @@ impl Validator {
             Instruction::Call(idx) => {
                 // [t1*] -> [t2*]
                 let ftype = ctx.func_at(*idx)?;
-                let params: Vec<ValueType> = ftype.params.iter().copied().map(Into::into).collect();
+                let params: Vec<OperandType> =
+                    ftype.params.iter().copied().map(Into::into).collect();
                 self.pop_vals_expect(&params)?;
 
-                let results: Vec<ValueType> =
+                let results: Vec<OperandType> =
                     ftype.results.iter().copied().map(Into::into).collect();
 
                 self.push_vals(&results);
@@ -284,13 +285,14 @@ impl Validator {
                     return Err(InstructionValidationError::table_type_mismatch());
                 }
 
-                self.pop_val_expect(ValueType::I32)?;
+                self.pop_val_expect(OperandType::I32)?;
 
                 let ftype = ctx.type_at(*type_idx)?;
-                let params: Vec<ValueType> = ftype.params.iter().copied().map(Into::into).collect();
+                let params: Vec<OperandType> =
+                    ftype.params.iter().copied().map(Into::into).collect();
                 self.pop_vals_expect(&params)?;
 
-                let results: Vec<ValueType> =
+                let results: Vec<OperandType> =
                     ftype.results.iter().copied().map(Into::into).collect();
 
                 self.push_vals(&results);
@@ -302,22 +304,22 @@ impl Validator {
             }
             Instruction::Select => {
                 // [t t i32] -> [t]
-                self.pop_val_expect(ValueType::I32)?;
+                self.pop_val_expect(OperandType::I32)?;
                 let t1 = self.pop_val()?;
                 let t2 = self.pop_val()?;
 
                 let is_num_or_vec =
-                    |t: &ValueType| t.is_num() || t.is_vec() || *t == ValueType::Unknown;
+                    |t: &OperandType| t.is_num() || t.is_vec() || *t == OperandType::Unknown;
 
                 if !is_num_or_vec(&t1) || !is_num_or_vec(&t2) {
                     return Err(InstructionValidationError::type_mismatch());
                 }
 
-                if t1 != t2 && t1 != ValueType::Unknown && t2 != ValueType::Unknown {
+                if t1 != t2 && t1 != OperandType::Unknown && t2 != OperandType::Unknown {
                     return Err(InstructionValidationError::type_mismatch());
                 }
 
-                self.push_val(if t1 == ValueType::Unknown { t2 } else { t1 });
+                self.push_val(if t1 == OperandType::Unknown { t2 } else { t1 });
             }
             Instruction::SelectT(vt) => {
                 // [t t i32] -> [t]
@@ -326,7 +328,7 @@ impl Validator {
                 };
 
                 let t = t.into();
-                self.pop_val_expect(ValueType::I32)?;
+                self.pop_val_expect(OperandType::I32)?;
                 self.pop_val_expect(t)?;
                 self.pop_val_expect(t)?;
                 self.push_val(t);
@@ -362,7 +364,7 @@ impl Validator {
             }
             Instruction::TableGet(idx) => {
                 // [at] -> [t]
-                self.pop_val_expect(ValueType::I32)?;
+                self.pop_val_expect(OperandType::I32)?;
                 let t = ctx.table_at(*idx)?;
                 self.push_val(t.elemtype.into());
             }
@@ -370,7 +372,7 @@ impl Validator {
                 // [at t] -> []
                 let t = ctx.table_at(*idx)?;
                 self.pop_val_expect(t.elemtype.into())?;
-                self.pop_val_expect(ValueType::I32)?;
+                self.pop_val_expect(OperandType::I32)?;
             }
             Instruction::I32Load(memarg) => {
                 self.validate_mem_load(ctx, memarg, 4, ValType::I32)?;
@@ -431,24 +433,24 @@ impl Validator {
                 ctx.mem_at(*idx)?;
 
                 // [] -> [i32]
-                self.push_val(ValueType::I32);
+                self.push_val(OperandType::I32);
             }
             Instruction::MemoryGrow(idx) => {
                 // mems[0] is defined in the context
                 ctx.mem_at(*idx)?;
 
                 // [i32] -> [i32]
-                self.pop_val_expect(ValueType::I32)?;
-                self.push_val(ValueType::I32);
+                self.pop_val_expect(OperandType::I32)?;
+                self.push_val(OperandType::I32);
             }
-            Instruction::I32Const(_) => self.push_val(ValueType::I32),
-            Instruction::I64Const(_) => self.push_val(ValueType::I64),
-            Instruction::F32Const(_) => self.push_val(ValueType::F32),
-            Instruction::F64Const(_) => self.push_val(ValueType::F64),
+            Instruction::I32Const(_) => self.push_val(OperandType::I32),
+            Instruction::I64Const(_) => self.push_val(OperandType::I64),
+            Instruction::F32Const(_) => self.push_val(OperandType::F32),
+            Instruction::F64Const(_) => self.push_val(OperandType::F64),
             Instruction::I32Eqz => {
                 // [i32] -> [i32]
-                self.pop_val_expect(ValueType::I32)?;
-                self.push_val(ValueType::I32);
+                self.pop_val_expect(OperandType::I32)?;
+                self.push_val(OperandType::I32);
             }
 
             Instruction::I32Eq
@@ -464,8 +466,8 @@ impl Validator {
 
             Instruction::I64Eqz => {
                 // [i64] -> [i32]
-                self.pop_val_expect(ValueType::I64)?;
-                self.push_val(ValueType::I32);
+                self.pop_val_expect(OperandType::I64)?;
+                self.push_val(OperandType::I32);
             }
 
             Instruction::I64Eq
@@ -609,10 +611,10 @@ impl Validator {
                 self.validate_convop(ValType::I64, ValType::I64)?;
             }
 
-            Instruction::RefNull(rt) => self.push_val(ValueType::Ref(*rt)),
+            Instruction::RefNull(rt) => self.push_val(OperandType::Ref(*rt)),
             Instruction::RefIsNull => {
                 self.pop_ref()?;
-                self.push_val(ValueType::I32);
+                self.push_val(OperandType::I32);
             }
             Instruction::RefFunc(idx) => {
                 // Check that the function index is valid in this module
@@ -625,7 +627,7 @@ impl Validator {
                     return Err(InstructionValidationError::undeclared_function_reference());
                 }
 
-                self.push_val(ValueType::Ref(RefType::Func));
+                self.push_val(OperandType::Ref(RefType::Func));
             }
 
             Instruction::I32TruncSatF32S | Instruction::I32TruncSatF32U => {
@@ -642,9 +644,9 @@ impl Validator {
             }
             Instruction::MemoryInit((dataidx, memidx)) => {
                 // [at, i32, i32] -> []
-                self.pop_val_expect(ValueType::I32)?;
-                self.pop_val_expect(ValueType::I32)?;
-                self.pop_val_expect(ValueType::I32)?;
+                self.pop_val_expect(OperandType::I32)?;
+                self.pop_val_expect(OperandType::I32)?;
+                self.pop_val_expect(OperandType::I32)?;
 
                 // memory exists
                 ctx.mem_at(*memidx)?;
@@ -661,9 +663,9 @@ impl Validator {
             }
             Instruction::MemoryCopy((dstidx, srcidx)) => {
                 // [at at at] -> []
-                self.pop_val_expect(ValueType::I32)?;
-                self.pop_val_expect(ValueType::I32)?;
-                self.pop_val_expect(ValueType::I32)?;
+                self.pop_val_expect(OperandType::I32)?;
+                self.pop_val_expect(OperandType::I32)?;
+                self.pop_val_expect(OperandType::I32)?;
 
                 // mems exist
                 ctx.mem_at(*dstidx)?;
@@ -671,18 +673,18 @@ impl Validator {
             }
             Instruction::MemoryFill(memidx) => {
                 // [at i32 at] -> []
-                self.pop_val_expect(ValueType::I32)?;
-                self.pop_val_expect(ValueType::I32)?;
-                self.pop_val_expect(ValueType::I32)?;
+                self.pop_val_expect(OperandType::I32)?;
+                self.pop_val_expect(OperandType::I32)?;
+                self.pop_val_expect(OperandType::I32)?;
 
                 // mem exist
                 ctx.mem_at(*memidx)?;
             }
             Instruction::TableInit((elemidx, tableidx)) => {
                 // [at, i32, i32] -> []
-                self.pop_val_expect(ValueType::I32)?;
-                self.pop_val_expect(ValueType::I32)?;
-                self.pop_val_expect(ValueType::I32)?;
+                self.pop_val_expect(OperandType::I32)?;
+                self.pop_val_expect(OperandType::I32)?;
+                self.pop_val_expect(OperandType::I32)?;
 
                 // table exists
                 let tabletype = ctx.table_at(*tableidx)?;
@@ -708,9 +710,9 @@ impl Validator {
             }
             Instruction::TableCopy((dstidx, srcidx)) => {
                 // [at at at] -> []
-                self.pop_val_expect(ValueType::I32)?;
-                self.pop_val_expect(ValueType::I32)?;
-                self.pop_val_expect(ValueType::I32)?;
+                self.pop_val_expect(OperandType::I32)?;
+                self.pop_val_expect(OperandType::I32)?;
+                self.pop_val_expect(OperandType::I32)?;
 
                 let dst_type = ctx.table_at(*dstidx)?;
                 let src_type = ctx.table_at(*srcidx)?;
@@ -722,24 +724,24 @@ impl Validator {
             Instruction::TableGrow(idx) => {
                 // [t at] -> [at]
                 let tabletype = ctx.table_at(*idx)?;
-                self.pop_val_expect(ValueType::I32)?;
+                self.pop_val_expect(OperandType::I32)?;
                 self.pop_val_expect(tabletype.elemtype.into())?;
 
-                self.push_val(ValueType::I32);
+                self.push_val(OperandType::I32);
             }
             Instruction::TableSize(idx) => {
                 // [] -> [at]
                 ctx.table_at(*idx)?;
-                self.push_val(ValueType::I32);
+                self.push_val(OperandType::I32);
             }
             Instruction::TableFill(idx) => {
                 // [at t at] -> []
-                self.pop_val_expect(ValueType::I32)?;
+                self.pop_val_expect(OperandType::I32)?;
 
                 let tabletype = ctx.table_at(*idx)?;
                 self.pop_val_expect(tabletype.elemtype.into())?;
 
-                self.pop_val_expect(ValueType::I32)?;
+                self.pop_val_expect(OperandType::I32)?;
                 ctx.table_at(*idx)?;
             }
         }

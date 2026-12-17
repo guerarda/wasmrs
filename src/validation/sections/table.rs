@@ -2,7 +2,7 @@ use std::{error, fmt, result};
 
 use crate::binary::module::Module;
 use crate::validation::const_expr::{self, ConstExpressionValidationError};
-use crate::validation::{Context, LimitValidationError, ValidationError, ValueType};
+use crate::validation::{Context, LimitValidationError, OperandType, ValidationError};
 
 /// Validate the Table section of a Module
 ///
@@ -29,12 +29,11 @@ pub(crate) fn validate(ctx: &Context, module: &Module) -> result::Result<(), Val
         // Validate that the expression, if present is a valid const
         // expression and evaluate to the table's declared type
         if let Some(expr) = &table.expr {
-            const_expr::validate(ctx, expr, &[ValueType::from(table.tabletype.elemtype)]).map_err(
-                |e| ValidationError::Table {
+            const_expr::validate(ctx, expr, &[OperandType::from(table.tabletype.elemtype)])
+                .map_err(|e| ValidationError::Table {
                     index: index + ctx.imported_tables_count,
                     source: TableValidationError::InvalidConstExpression(e),
-                },
-            )?;
+                })?;
         }
     }
     Ok(())
@@ -140,8 +139,8 @@ mod tests {
                     source: TableValidationError::InvalidConstExpression(
                         ConstExpressionValidationError::ResultTypeMismatch { expected, actual }
                     )
-                }) if expected == &[ValueType::Ref(RefType::Func)]
-                    && actual == &[ValueType::Ref(RefType::Extern)]
+                }) if expected == &[OperandType::Ref(RefType::Func)]
+                    && actual == &[OperandType::Ref(RefType::Extern)]
             ),
             "expected table initializer type mismatch, got: {:?}",
             result

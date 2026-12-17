@@ -7,7 +7,7 @@ use crate::validation::{Context, IndexValidationError, const_expr};
 
 use crate::binary::sections::element::{ElementSegmentItems, ElementSegmentMode};
 use crate::validation::const_expr::ConstExpressionValidationError;
-use crate::validation::{ValidationError, ValueType};
+use crate::validation::{OperandType, ValidationError};
 
 /// Validate the Element section of a module
 ///
@@ -32,7 +32,7 @@ pub(crate) fn validate(ctx: &Context, module: &Module) -> result::Result<(), Val
                 RefType::Func
             }
             ElementSegmentItems::Expressions(rt, exprs) => {
-                let expected = &[ValueType::from(*rt)];
+                let expected = &[OperandType::from(*rt)];
                 for (expr_index, expr) in exprs.iter().enumerate() {
                     const_expr::validate(ctx, expr, expected).map_err(|e| {
                         ValidationError::Element {
@@ -69,7 +69,7 @@ pub(crate) fn validate(ctx: &Context, module: &Module) -> result::Result<(), Val
                 });
             }
 
-            const_expr::validate(ctx, offset, &[ValueType::I32]).map_err(|e| {
+            const_expr::validate(ctx, offset, &[OperandType::I32]).map_err(|e| {
                 ValidationError::Element {
                     index,
                     source: ElementValidationError::InvalidOffset(e),

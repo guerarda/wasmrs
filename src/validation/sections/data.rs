@@ -3,7 +3,7 @@ use std::{error, fmt, result};
 use crate::binary::module::Module;
 use crate::binary::sections::data::DataSegmentMode;
 use crate::validation::const_expr::ConstExpressionValidationError;
-use crate::validation::{Context, IndexValidationError, ValidationError, ValueType, const_expr};
+use crate::validation::{Context, IndexValidationError, OperandType, ValidationError, const_expr};
 
 pub(crate) fn validate(ctx: &Context, module: &Module) -> result::Result<(), ValidationError> {
     for (index, d) in module.data.iter().enumerate() {
@@ -17,7 +17,7 @@ pub(crate) fn validate(ctx: &Context, module: &Module) -> result::Result<(), Val
                     )),
                 });
             }
-            const_expr::validate(ctx, offset, &[ValueType::I32]).map_err(|e| {
+            const_expr::validate(ctx, offset, &[OperandType::I32]).map_err(|e| {
                 ValidationError::Data {
                     index,
                     source: DataValidationError::InvalidOffset(e),

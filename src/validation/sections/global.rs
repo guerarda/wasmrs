@@ -2,7 +2,7 @@ use std::{error, fmt, result};
 
 use crate::binary::module::Module;
 use crate::validation::const_expr::{self, ConstExpressionValidationError};
-use crate::validation::{Context, ValidationError, ValueType};
+use crate::validation::{Context, OperandType, ValidationError};
 
 /// Validate the Global section of a Module
 ///
@@ -10,7 +10,7 @@ use crate::validation::{Context, ValidationError, ValueType};
 /// - The global's expression is constant and its type matches the global's type
 pub(crate) fn validate(ctx: &Context, module: &Module) -> result::Result<(), ValidationError> {
     for (idx, global) in module.globals.iter().enumerate() {
-        const_expr::validate(ctx, &global.body, &[ValueType::from(global.gt.type_)]).map_err(
+        const_expr::validate(ctx, &global.body, &[OperandType::from(global.gt.type_)]).map_err(
             |e| ValidationError::Global {
                 index: ctx.imported_globals_count + idx,
                 source: GlobalValidationError::InvalidConstExpression(e),

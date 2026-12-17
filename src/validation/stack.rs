@@ -2,21 +2,21 @@ use std::result;
 
 use crate::instructions::Instruction;
 use crate::validation::instructions::InstructionValidationError;
-use crate::validation::{CtrlFrame, Validator, ValueType};
+use crate::validation::{CtrlFrame, OperandType, Validator};
 
 impl Validator {
-    pub fn push_val(&mut self, val: ValueType) {
+    pub fn push_val(&mut self, val: OperandType) {
         self.vals.push(val);
     }
 
-    pub fn push_vals(&mut self, vals: &[ValueType]) {
+    pub fn push_vals(&mut self, vals: &[OperandType]) {
         self.vals.extend_from_slice(vals);
     }
 
     pub fn pop_vals_expect(
         &mut self,
-        expected: &[ValueType],
-    ) -> result::Result<Vec<ValueType>, InstructionValidationError> {
+        expected: &[OperandType],
+    ) -> result::Result<Vec<OperandType>, InstructionValidationError> {
         let mut res = vec![];
         for t in expected.iter().rev() {
             res.push(self.pop_val_expect(*t)?);
@@ -25,10 +25,10 @@ impl Validator {
         Ok(res)
     }
 
-    pub fn pop_val(&mut self) -> result::Result<ValueType, InstructionValidationError> {
+    pub fn pop_val(&mut self) -> result::Result<OperandType, InstructionValidationError> {
         let last = self.ctrls.last().expect("unexpected empty control stack");
         if self.vals.len() == last.height && last.unreachable {
-            return Ok(ValueType::Unknown);
+            return Ok(OperandType::Unknown);
         }
 
         if self.vals.len() == last.height {
@@ -40,24 +40,30 @@ impl Validator {
 
     pub fn pop_val_expect(
         &mut self,
-        expected: ValueType,
-    ) -> result::Result<ValueType, InstructionValidationError> {
+        expected: OperandType,
+    ) -> result::Result<OperandType, InstructionValidationError> {
         let actual = self.pop_val()?;
-        if actual != expected && actual != ValueType::Unknown && expected != ValueType::Unknown {
+        if actual != expected && actual != OperandType::Unknown && expected != OperandType::Unknown
+        {
             return Err(InstructionValidationError::type_mismatch());
         }
         Ok(actual)
     }
 
-    pub fn pop_ref(&mut self) -> result::Result<ValueType, InstructionValidationError> {
+    pub fn pop_ref(&mut self) -> result::Result<OperandType, InstructionValidationError> {
         let actual = self.pop_val()?;
-        if actual != ValueType::Unknown && !actual.is_ref() {
+        if actual != OperandType::Unknown && !actual.is_ref() {
             return Err(InstructionValidationError::type_mismatch());
         }
         Ok(actual)
     }
 
-    pub fn push_ctrl(&mut self, opcode: Instruction, start: Vec<ValueType>, end: Vec<ValueType>) {
+    pub fn push_ctrl(
+        &mut self,
+        opcode: Instruction,
+        start: Vec<OperandType>,
+        end: Vec<OperandType>,
+    ) {
         let height = self.vals.len();
         self.push_vals(&start);
         self.ctrls.push(CtrlFrame {
@@ -93,7 +99,7 @@ impl Validator {
             .ctrls
             .last_mut()
             .expect("unexpected empty control stack");
-        self.vals.resize(last.height, ValueType::Unknown);
+        self.vals.resize(last.height, OperandType::Unknown);
         last.unreachable = true;
     }
 }
