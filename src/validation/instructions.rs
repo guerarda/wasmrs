@@ -15,13 +15,10 @@ fn block_type(
 ) -> result::Result<(Vec<ValType>, Vec<ValType>), InstructionValidationError> {
     Ok(match bt {
         BlockType::Empty => (vec![], vec![]),
-        BlockType::Value(vt) => (vec![], vec![vt.into()]),
+        BlockType::Value(vt) => (vec![], vec![vt]),
         BlockType::Index(idx) => {
             let t = ctx.type_at(idx)?;
-            (
-                t.params.iter().copied().collect(),
-                t.results.iter().copied().collect(),
-            )
+            (t.params.clone(), t.results.clone())
         }
     })
 }

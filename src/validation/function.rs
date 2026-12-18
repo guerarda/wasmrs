@@ -19,7 +19,7 @@ impl Validator {
         self.push_ctrl(
             Instruction::Call(FuncIndex(0)),
             vec![],
-            functype.results.iter().copied().collect(),
+            functype.results.clone(),
         );
 
         let local_count: u64 = functype.params.len() as u64
